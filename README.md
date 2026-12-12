@@ -596,3 +596,50 @@ The project specification defines the intended functionality, architecture, secu
 ---
 
 **Built with Django and Python.**
+
+
+# 🗳️ Online Voting System (MNA & MPA) — Team Onboarding & Status
+
+## ✅ What Has Already Been Done (Phase 0 on `main`)
+The entire project skeleton and database layer are already configured, migrated, and tested with `python manage.py check` (0 issues):
+
+- **Django 6.1.4 Project & Apps:** Created `config` plus all 4 apps (`core`, `accounts`, `voting`, `dashboard`).
+- **Settings Configured (`config/settings.py`):**
+  - Custom user model set to `AUTH_USER_MODEL = 'accounts.Voter'`.
+  - Timezone set to `Asia/Karachi` (`USE_TZ = True`).
+  - Static & Media directories configured (`static/`, `media/`, `templates/`).
+  - Django 6.1 `MAILERS` configured with `DEMO_OFFLINE_EMAIL = True` (prints OTPs to terminal for offline demo safety).
+- **All 9 Database Models & Initial Migrations Committed:**
+  - `core`: `Constituency`, `Party`, `Candidate`, `ElectionConfig`
+  - `accounts`: `Voter` (CNIC regex + MNA/MPA seats), `EmailOTP`
+  - `voting`: `Vote` (anonymous), `VoteReceipt`
+  - `dashboard`: `AuditLog`
+- **Shared Stubs & Offline Assets Ready:**
+  - `templates/base.html` (with `{% block content %}` and `{% block extra_js %}`).
+  - `static/js/chart.umd.min.js` downloaded locally (no internet/CDN needed).
+  - `config/urls.py` wired to `accounts/urls.py`, `voting/urls.py`, and `dashboard/urls.py`.
+  - Placeholder decorators created in `dashboard/decorators.py` so imports work immediately.
+
+---
+
+## 🚀 Quick Start (For Member 2)
+Run these commands to set up locally and start on your branch:
+
+```bash
+git clone [https://github.com/Faizan-Asif2/Online_Voting_System.git](https://github.com/Faizan-Asif2/Online_Voting_System.git)
+cd Online_Voting_System
+
+# Create & activate virtual environment
+python -m venv venv
+# Windows: venv\Scripts\activate
+# Linux/macOS: source venv/bin/activate
+
+# Install dependencies & apply existing migrations
+pip install -r requirements.txt
+python manage.py migrate
+
+# Create your feature branch (DO NOT code directly on main)
+git checkout -b feat/admin-and-results
+
+# Verify server runs
+python manage.py runserver

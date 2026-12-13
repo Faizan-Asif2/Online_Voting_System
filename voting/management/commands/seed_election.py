@@ -1,0 +1,289 @@
+from datetime import timedelta
+
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+from django.utils import timezone
+
+from accounts.models import EmailOTP, Voter
+from core.models import Candidate, Constituency, ElectionConfig, Party, SeatType
+from dashboard.models import AuditLog
+from voting.models import Vote, VoteReceipt
+
+
+class Command(BaseCommand):
+    help = 'Seed demonstration data for the MNA & MPA Online Voting System.'
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--reset',
+            action='store_true',
+            help='Delete existing election data before seeding fresh demo records.',
+        )
+        parser.add_argument(
+            '--closed',
+            action='store_true',
+            help='Seed the election schedule in a closed state (already ended) for results testing.',
+        )
+
+    def handle(self, *args, **options):
+        reset = options['reset']
+        closed = options['closed']
+
+        if not reset and (
+            Constituency.objects.exists() or Voter.objects.exists() or Party.objects.exists()
+        ):
+            raise CommandError(
+                'Database already contains election data. Re-run with --reset to wipe and reseed.'
+            )
+
+        with transaction.atomic():
+            if reset:
+                self._reset_data()
+
+            admin_user = self._create_admin()
+            constituencies = self._create_constituencies()
+            parties = self._create_parties()
+            candidates_by_code = self._create_candidates(constituencies, parties)
+            voters = self._create_voters(constituencies)
+            self._cast_seed_votes(voters, candidates_by_code)
+            config = self._create_election_config(closed=closed)
+
+        self.stdout.write(self.style.SUCCESS('Election demonstration data seeded successfully!'))
+        self.stdout.write('')
+        self.stdout.write('--- Demo Credentials ---')
+        self.stdout.write(f'  Admin CNIC : {admin_user.cnic}   | Password: Admin@12345')
+        self.stdout.write('  Voter Password (all 60 voters): Vote@12345')
+        self.stdout.write('  Unvoted Test Voters (51-60):')
+        for voter in voters[50:]:
+            self.stdout.write(
+                f'    {voter.cnic} ({voter.full_name}) — '
+                f'{voter.mna_constituency.code} / {voter.mpa_constituency.code}'
+            )
+        self.stdout.write('')
+        self.stdout.write(
+            f'  Election Window: {config.start_time:%Y-%m-%d %H:%M} to {config.end_time:%Y-%m-%d %H:%M} '
+            f'({"CLOSED" if closed else "OPEN"})'
+        )
+        self.stdout.write('  Intentional 1st-place tie seeded in NA-114 (7 vs 7 votes).')
+
+    def _reset_data(self):
+        Vote.objects.all().delete()
+        VoteReceipt.objects.all().delete()
+        EmailOTP.objects.all().delete()
+        AuditLog.objects.all().delete()
+        Candidate.objects.all().delete()
+        Voter.objects.all().delete()
+        Party.objects.all().delete()
+        Constituency.objects.all().delete()
+        ElectionConfig.objects.all().delete()
+
+    def _create_admin(self):
+        return Voter.objects.create_superuser(
+            cnic='00000-0000000-1',
+            email='admin@election.local',
+            full_name='Chief Election Commissioner',
+            password='Admin@12345',
+        )
+
+    def _create_constituencies(self):
+        specs = [
+            ('NA-114', 'Lahore-I', 'Lahore', SeatType.MNA),
+            ('NA-115', 'Lahore-II', 'Lahore', SeatType.MNA),
+            ('NA-116', 'Lahore-III', 'Lahore', SeatType.MNA),
+            ('PP-140', 'Lahore-IV', 'Lahore', SeatType.MPA),
+            ('PP-141', 'Lahore-V', 'Lahore', SeatType.MPA),
+            ('PP-142', 'Lahore-VI', 'Lahore', SeatType.MPA),
+        ]
+        result = {}
+        for code, name, city, seat_type in specs:
+            result[code] = Constituency.objects.create(
+                code=code, name=name, city=city, seat_type=seat_type
+            )
+        return result
+
+    def _create_parties(self):
+        specs = [
+            ('Pakistan Civic League', 'PCL'),
+            ('United Democratic Front', 'UDF'),
+            ('National Reform Party', 'NRP'),
+            ('Green Future Alliance', 'GFA'),
+        ]
+        return {
+            abbr: Party.objects.create(name=name, abbreviation=abbr)
+            for name, abbr in specs
+        }
+
+    def _create_candidates(self, constituencies, parties):
+        roster = {
+            'NA-114': [
+                ('Tariq Mahmood', 'PCL'),
+                ('Sadia Qureshi', 'UDF'),
+                ('Kamran Siddiqui', 'NRP'),
+                ('Bilal Rasheed', None),
+            ],
+            'NA-115': [
+                ('Ayesha Nawaz', 'PCL'),
+                ('Hamza Farooq', 'UDF'),
+                ('Zainab Tariq', 'GFA'),
+                ('Usman Khalid', None),
+            ],
+            'NA-116': [
+                ('Faisal Javed', 'UDF'),
+                ('Nadia Hussain', 'NRP'),
+                ('Imran Raza', 'GFA'),
+                ('Salman Akram', None),
+            ],
+            'PP-140': [
+                ('Adnan Malik', 'PCL'),
+                ('Hina Bukhari', 'UDF'),
+                ('Waqar Ahmed', 'NRP'),
+                ('Farhan Butt', None),
+            ],
+            'PP-141': [
+                ('Mahnoor Ali', 'GFA'),
+                ('Saadullah Khan', 'PCL'),
+                ('Rizwan Haider', 'UDF'),
+                ('Noman Ashraf', None),
+            ],
+            'PP-142': [
+                ('Arslan Cheema', None),
+                ('Zubair Ansari', 'NRP'),
+                ('Kiran Shahzad', 'GFA'),
+                ('Danish Iqbal', 'PCL'),
+            ],
+        }
+        candidates_by_code = {}
+        for code, entries in roster.items():
+            constituency = constituencies[code]
+            created = []
+            for full_name, party_abbr in entries:
+                created.append(
+                    Candidate.objects.create(
+                        full_name=full_name,
+                        party=parties[party_abbr] if party_abbr else None,
+                        constituency=constituency,
+                    )
+                )
+            candidates_by_code[code] = created
+        return candidates_by_code
+
+    def _create_voters(self, constituencies):
+        first_names = [
+            'Ali', 'Sara', 'Ahmed', 'Fatima', 'Hassan',
+            'Zara', 'Umar', 'Ayesha', 'Bilal', 'Hira',
+            'Hamza', 'Maryam', 'Usman', 'Noor', 'Saad',
+        ]
+        last_names = ['Khan', 'Malik', 'Sheikh', 'Raza', 'Butt', 'Chaudhry']
+
+        # 50 pre-voted voters: 17 in (NA-114, PP-140), 17 in (NA-115, PP-141), 16 in (NA-116, PP-142)
+        # + 10 unvoted test voters spread across all constituencies.
+        pairings = (
+            [('NA-114', 'PP-140')] * 17
+            + [('NA-115', 'PP-141')] * 17
+            + [('NA-116', 'PP-142')] * 16
+            + [
+                ('NA-114', 'PP-140'),
+                ('NA-114', 'PP-141'),
+                ('NA-115', 'PP-141'),
+                ('NA-115', 'PP-142'),
+                ('NA-116', 'PP-142'),
+                ('NA-116', 'PP-140'),
+                ('NA-114', 'PP-140'),
+                ('NA-115', 'PP-141'),
+                ('NA-116', 'PP-142'),
+                ('NA-114', 'PP-142'),
+            ]
+        )
+
+        voters = []
+        for idx, (mna_code, mpa_code) in enumerate(pairings, start=1):
+            cnic = f'35201-{1000000 + idx}-1'
+            email = f'voter{idx:02d}@example.local'
+            full_name = f'{first_names[(idx - 1) % len(first_names)]} {last_names[(idx - 1) % len(last_names)]} {idx}'
+            voter = Voter.objects.create_user(
+                cnic=cnic,
+                email=email,
+                full_name=full_name,
+                password='Vote@12345',
+                mna_constituency=constituencies[mna_code],
+                mpa_constituency=constituencies[mpa_code],
+                must_change_password=False,
+            )
+            voters.append(voter)
+        return voters
+
+    def _cast_seed_votes(self, voters, candidates_by_code):
+        now = timezone.now()
+
+        # Vote distributions match exact pre-voted counts per constituency (17, 17, 16)
+        distributions = {
+            'NA-114': [0] * 7 + [1] * 7 + [2] * 2 + [3] * 1,  # Intentional 7-7 tie for 1st!
+            'NA-115': [0] * 8 + [1] * 5 + [2] * 3 + [3] * 1,
+            'NA-116': [0] * 7 + [1] * 5 + [2] * 3 + [3] * 1,
+            'PP-140': [0] * 8 + [1] * 5 + [2] * 3 + [3] * 1,
+            'PP-141': [0] * 7 + [1] * 5 + [2] * 4 + [3] * 1,
+            'PP-142': [0] * 6 + [1] * 5 + [2] * 3 + [3] * 2,  # Independent wins PP-142!
+        }
+
+        offsets = {code: 0 for code in distributions}
+        votes_to_create = []
+        receipts_to_create = []
+
+        for idx, voter in enumerate(voters[:50], start=1):
+            mna_code = voter.mna_constituency.code
+            mpa_code = voter.mpa_constituency.code
+
+            mna_cand_idx = distributions[mna_code][offsets[mna_code]]
+            offsets[mna_code] += 1
+            mpa_cand_idx = distributions[mpa_code][offsets[mpa_code]]
+            offsets[mpa_code] += 1
+
+            mna_candidate = candidates_by_code[mna_code][mna_cand_idx]
+            mpa_candidate = candidates_by_code[mpa_code][mpa_cand_idx]
+
+            votes_to_create.append(
+                Vote(
+                    candidate=mna_candidate,
+                    constituency=voter.mna_constituency,
+                    seat_type=SeatType.MNA,
+                )
+            )
+            votes_to_create.append(
+                Vote(
+                    candidate=mpa_candidate,
+                    constituency=voter.mpa_constituency,
+                    seat_type=SeatType.MPA,
+                )
+            )
+            receipts_to_create.append(
+                VoteReceipt(
+                    receipt_code=f'VOTE-SEED-{idx:04d}',
+                    mna_constituency=voter.mna_constituency,
+                    mpa_constituency=voter.mpa_constituency,
+                )
+            )
+
+            Voter.objects.filter(pk=voter.pk).update(
+                has_voted_mna=True,
+                has_voted_mpa=True,
+                voted_at=now - timedelta(minutes=60 - idx),
+            )
+
+        Vote.objects.bulk_create(votes_to_create)
+        VoteReceipt.objects.bulk_create(receipts_to_create)
+
+    def _create_election_config(self, closed=False):
+        now = timezone.now()
+        if closed:
+            start_time = now - timedelta(hours=9)
+            end_time = now - timedelta(hours=1)
+        else:
+            start_time = now - timedelta(hours=1)
+            end_time = now + timedelta(hours=8)
+
+        return ElectionConfig.objects.create(
+            title='General Elections 2026 (MNA & MPA)',
+            start_time=start_time,
+            end_time=end_time,
+            is_active=True,
+        )

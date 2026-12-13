@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Voter Login — Online Voting System{% endblock %}
+
+{% block content %}
+{% include 'accounts/_auth_styles.html' %}
+
+<div class="auth-shell">
+    <div class="panel-card">
+        <div class="step-pills">
+            <div class="step-pill active">1. CNIC &amp; Password</div>
+            <div class="step-pill">2. Email OTP</div>
+        </div>
+
+        <h1 class="panel-title">Voter &amp; Admin Sign In</h1>
+        <p class="panel-subtitle">
+            Enter your registered 13-digit CNIC (format <code>XXXXX-XXXXXXX-X</code>) and password.
+            Voters will receive a 6-digit verification code by email.
+        </p>
+
+        {% if form.non_field_errors %}
+            <div class="form-errors">
+                {% for error in form.non_field_errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+
+            <div class="field-group">
+                <label for="{{ form.cnic.id_for_label }}">{{ form.cnic.label }}</label>
+                {{ form.cnic }}
+                {% if form.cnic.errors %}
+                    <div class="field-errors">
+                        {% for error in form.cnic.errors %}{{ error }}{% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="field-group">
+                <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+                {{ form.password }}
+                {% if form.password.errors %}
+                    <div class="field-errors">
+                        {% for error in form.password.errors %}{{ error }}{% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn-primary">Continue to Verification</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const cnicInput = document.getElementById('id_cnic');
+    if (!cnicInput) return;
+
+    cnicInput.addEventListener('input', function () {
+        const digits = cnicInput.value.replace(/\D/g, '').slice(0, 13);
+        let formatted = digits;
+        if (digits.length > 5) {
+            formatted = digits.slice(0, 5) + '-' + digits.slice(5);
+        }
+        if (digits.length > 12) {
+            formatted = digits.slice(0, 5) + '-' + digits.slice(5, 12) + '-' + digits.slice(12);
+        }
+        cnicInput.value = formatted;
+    });
+})();
+</script>
+{% endblock %}

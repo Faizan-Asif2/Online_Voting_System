@@ -1,0 +1,168 @@
+<style>
+    .auth-shell {
+        max-width: 480px;
+        margin: 2rem auto;
+    }
+    .panel-card {
+        background: #ffffff;
+        border: 1px solid #d7e2dc;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(15, 81, 50, 0.08);
+        padding: 2rem;
+    }
+    .step-pills {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1.25rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    .step-pill {
+        flex: 1;
+        text-align: center;
+        padding: 0.45rem 0.6rem;
+        border-radius: 999px;
+        background: #eef3f0;
+        color: #52635a;
+    }
+    .step-pill.active {
+        background: #0f5132;
+        color: #ffffff;
+    }
+    .step-pill.done {
+        background: #d1e7dd;
+        color: #0f5132;
+    }
+    .panel-title {
+        margin: 0 0 0.4rem;
+        color: #0f5132;
+        font-size: 1.5rem;
+    }
+    .panel-subtitle {
+        margin: 0 0 1.4rem;
+        color: #4f5f56;
+        font-size: 0.95rem;
+        line-height: 1.45;
+    }
+    .field-group {
+        margin-bottom: 1.1rem;
+    }
+    .field-group label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 0.35rem;
+        color: #1e2d24;
+    }
+    .form-control {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.65rem 0.8rem;
+        border: 1px solid #bccbc3;
+        border-radius: 8px;
+        font-size: 1rem;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .form-control:focus {
+        outline: none;
+        border-color: #0f5132;
+        box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.15);
+    }
+    .otp-input {
+        text-align: center;
+        letter-spacing: 0.55rem;
+        font-size: 1.5rem;
+        font-weight: 700;
+        font-family: monospace;
+    }
+    .field-errors, .form-errors {
+        background: #f8d7da;
+        color: #842029;
+        border: 1px solid #f1aeb5;
+        border-radius: 8px;
+        padding: 0.65rem 0.85rem;
+        margin-bottom: 1rem;
+        font-size: 0.9rem;
+    }
+    .field-errors {
+        margin-top: 0.4rem;
+        margin-bottom: 0;
+        padding: 0.45rem 0.7rem;
+    }
+    .btn-primary {
+        width: 100%;
+        padding: 0.75rem 1.1rem;
+        background: #0f5132;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .btn-primary:hover {
+        background: #0b3d25;
+    }
+    .btn-secondary {
+        padding: 0.55rem 0.95rem;
+        background: #eef3f0;
+        color: #0f5132;
+        border: 1px solid #c3d5cb;
+        border-radius: 8px;
+        font-size: 0.92rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+    }
+    .btn-secondary:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+    .alert {
+        padding: 0.8rem 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        border: 1px solid transparent;
+    }
+    .alert-success { background: #d1e7dd; color: #0f5132; border-color: #a3cfbb; }
+    .alert-info { background: #cff4fc; color: #055160; border-color: #9eeaf9; }
+    .alert-warning { background: #fff3cd; color: #664d03; border-color: #ffe69c; }
+    .alert-error, .alert-danger { background: #f8d7da; color: #842029; border-color: #f1aeb5; }
+    .meta-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        margin-top: 1.1rem;
+        padding-top: 1rem;
+        border-top: 1px solid #e7eeea;
+        font-size: 0.9rem;
+        color: #4f5f56;
+    }
+    .dispatch-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 1rem;
+        font-size: 0.92rem;
+    }
+    .dispatch-table th, .dispatch-table td {
+        text-align: left;
+        padding: 0.7rem 0.65rem;
+        border-bottom: 1px solid #e3ebe6;
+    }
+    .dispatch-table th {
+        background: #f4f8f6;
+        color: #0f5132;
+        font-weight: 700;
+    }
+    .badge {
+        display: inline-block;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+    .badge-green { background: #d1e7dd; color: #0f5132; }
+    .badge-amber { background: #fff3cd; color: #664d03; }
+    .badge-gray { background: #e9ecef; color: #495057; }
+</style>

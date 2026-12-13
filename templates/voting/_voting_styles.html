@@ -1,0 +1,263 @@
+<style>
+    .election-banner {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        background: #ffffff;
+        border: 1px solid #d5e2db;
+        border-radius: 12px;
+        padding: 1.15rem 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 14px rgba(15, 81, 50, 0.06);
+    }
+    .countdown-pill {
+        background: #0f5132;
+        color: #ffffff;
+        padding: 0.55rem 1rem;
+        border-radius: 999px;
+        font-weight: 700;
+        font-family: monospace;
+        font-size: 1rem;
+    }
+    .ballot-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+        gap: 1.5rem;
+        align-items: start;
+    }
+    .ballot-panel {
+        border-radius: 14px;
+        padding: 1.5rem;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.06);
+    }
+    .ballot-mna {
+        background: linear-gradient(180deg, #e8f5ee 0%, #f5fbf7 100%);
+        border: 2px solid #198754;
+    }
+    .ballot-mpa {
+        background: #ffffff;
+        border: 2px solid #cbd5e1;
+    }
+    .ballot-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        padding-bottom: 0.9rem;
+        margin-bottom: 1rem;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    }
+    .seat-badge {
+        display: inline-block;
+        padding: 0.25rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .seat-badge-mna {
+        background: #0f5132;
+        color: #ffffff;
+    }
+    .seat-badge-mpa {
+        background: #f1f5f9;
+        color: #1e293b;
+        border: 1px solid #94a3b8;
+    }
+    .candidate-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    .candidate-card {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.9rem 1rem;
+        background: #ffffff;
+        border: 2px solid #d7e2dc;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+    }
+    .ballot-mpa .candidate-card {
+        background: #f8fafc;
+        border-color: #dbe3ec;
+    }
+    .candidate-card:hover {
+        border-color: #198754;
+        transform: translateY(-1px);
+    }
+    .candidate-card.selected {
+        border-color: #0f5132;
+        box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.18);
+        background: #f0fdf4;
+    }
+    .candidate-card input[type="radio"] {
+        width: 1.15rem;
+        height: 1.15rem;
+        accent-color: #0f5132;
+        flex-shrink: 0;
+    }
+    .avatar-box {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: #d1e7dd;
+        color: #0f5132;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 1rem;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+    .avatar-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .candidate-info {
+        flex: 1;
+        min-width: 0;
+    }
+    .candidate-name {
+        font-weight: 700;
+        font-size: 1.02rem;
+        color: #14241b;
+    }
+    .candidate-party {
+        font-size: 0.88rem;
+        color: #4f5f56;
+        margin-top: 0.15rem;
+    }
+    .party-symbol {
+        width: 36px;
+        height: 36px;
+        object-fit: contain;
+        border-radius: 6px;
+        border: 1px solid #e2e8f0;
+        background: #fff;
+        padding: 2px;
+        flex-shrink: 0;
+    }
+    .submit-bar {
+        margin-top: 1.75rem;
+        padding: 1.25rem 1.5rem;
+        background: #ffffff;
+        border: 1px solid #d5e2db;
+        border-radius: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .btn-vote {
+        background: #0f5132;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        padding: 0.85rem 1.6rem;
+        font-size: 1.02rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .btn-vote:hover {
+        background: #0b3d25;
+    }
+    .btn-outline {
+        background: #ffffff;
+        color: #0f5132;
+        border: 1px solid #0f5132;
+        border-radius: 8px;
+        padding: 0.75rem 1.25rem;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+    }
+    .inline-error {
+        display: none;
+        background: #f8d7da;
+        color: #842029;
+        border: 1px solid #f1aeb5;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+        margin-top: 1rem;
+        font-weight: 600;
+    }
+    .modal-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.6);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+    }
+    .modal-backdrop.open {
+        display: flex;
+    }
+    .modal-box {
+        background: #ffffff;
+        border-radius: 14px;
+        max-width: 520px;
+        width: 100%;
+        padding: 1.75rem;
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+    }
+    .confirm-row {
+        padding: 0.85rem 1rem;
+        border-radius: 10px;
+        margin-bottom: 0.85rem;
+    }
+    .confirm-mna {
+        background: #e8f5ee;
+        border: 1px solid #198754;
+    }
+    .confirm-mpa {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+    }
+    .status-card {
+        max-width: 620px;
+        margin: 2rem auto;
+        background: #ffffff;
+        border: 1px solid #d5e2db;
+        border-radius: 14px;
+        padding: 2rem;
+        box-shadow: 0 8px 24px rgba(15, 81, 50, 0.08);
+    }
+    .receipt-code-box {
+        background: #f0fdf4;
+        border: 2px dashed #198754;
+        border-radius: 10px;
+        padding: 1rem;
+        text-align: center;
+        margin: 1.25rem 0;
+    }
+    .receipt-code-value {
+        font-family: monospace;
+        font-size: 1.75rem;
+        font-weight: 800;
+        color: #0f5132;
+        letter-spacing: 0.08em;
+    }
+    .alert {
+        padding: 0.8rem 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        border: 1px solid transparent;
+    }
+    .alert-success { background: #d1e7dd; color: #0f5132; border-color: #a3cfbb; }
+    .alert-info { background: #cff4fc; color: #055160; border-color: #9eeaf9; }
+    .alert-warning { background: #fff3cd; color: #664d03; border-color: #ffe69c; }
+    .alert-error, .alert-danger { background: #f8d7da; color: #842029; border-color: #f1aeb5; }
+</style>

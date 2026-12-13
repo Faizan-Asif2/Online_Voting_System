@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+
+{% block title %}Email OTP Verification — Online Voting System{% endblock %}
+
+{% block content %}
+{% include 'accounts/_auth_styles.html' %}
+
+<div class="auth-shell">
+    <div class="panel-card">
+        <div class="step-pills">
+            <div class="step-pill done">1. CNIC Verified</div>
+            <div class="step-pill active">2. Email OTP</div>
+        </div>
+
+        <h1 class="panel-title">Verify Your Email OTP</h1>
+        <p class="panel-subtitle">
+            Enter the 6-digit verification code sent to <strong>{{ masked_email }}</strong>.
+            The code expires in <strong>{{ otp_expiry_minutes }} minutes</strong>
+            (max {{ otp_max_attempts }} attempts).
+        </p>
+
+        {% if form.non_field_errors %}
+            <div class="form-errors">
+                {% for error in form.non_field_errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="field-group">
+                <label for="{{ form.otp_code.id_for_label }}">{{ form.otp_code.label }}</label>
+                {{ form.otp_code }}
+                {% if form.otp_code.errors %}
+                    <div class="field-errors">
+                        {% for error in form.otp_code.errors %}{{ error }}{% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn-primary">Verify &amp; Enter Voting Portal</button>
+        </form>
+
+        <div class="meta-row">
+            <form method="post" action="{% url 'resend_otp' %}">
+                {% csrf_token %}
+                <button
+                    type="submit"
+                    id="resendOtpBtn"
+                    class="btn-secondary"
+                    {% if cooldown_remaining > 0 %}disabled{% endif %}
+                    data-cooldown="{{ cooldown_remaining }}"
+                >
+                    {% if cooldown_remaining > 0 %}
+                        Resend OTP (<span id="cooldownText">{{ cooldown_remaining }}</span>s)
+                    {% else %}
+                        Resend OTP
+                    {% endif %}
+                </button>
+            </form>
+
+            <a href="{% url 'login' %}" class="btn-secondary">Back to Login</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const btn = document.getElementById('resendOtpBtn');
+    if (!btn) return;
+    let remaining = parseInt(btn.dataset.cooldown || '0', 10);
+    if (remaining <= 0) return;
+
+    const timer = setInterval(function () {
+        remaining -= 1;
+        if (remaining <= 0) {
+            clearInterval(timer);
+            btn.disabled = false;
+            btn.textContent = 'Resend OTP';
+        } else {
+            const span = document.getElementById('cooldownText');
+            if (span) span.textContent = remaining;
+        }
+    }, 1000);
+})();
+</script>
+{% endblock %}

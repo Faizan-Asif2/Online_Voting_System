@@ -1,3 +1,8 @@
 from django.urls import path
 
-urlpatterns = []
+from voting import views
+
+urlpatterns = [
+    path('', views.ballot_view, name='ballot'),
+    path('receipt/', views.vote_receipt_view, name='vote_receipt'),
+]

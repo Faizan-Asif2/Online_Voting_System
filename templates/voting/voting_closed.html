@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}Voting Closed — Online Voting System{% endblock %}
+
+{% block content %}
+{% include 'voting/_voting_styles.html' %}
+
+<div class="status-card">
+    <span class="seat-badge seat-badge-mpa">Election Window Status</span>
+    <h1 style="margin:0.75rem 0 0.4rem; color:#1e293b;">Voting Is Currently Closed</h1>
+    <p style="color:#4f5f56; line-height:1.5;">
+        {{ reason }}
+    </p>
+
+    {% if config %}
+        <div style="background:#f8fafc; border:1px solid #dbe3ec; border-radius:8px; padding:1rem; margin:1rem 0; font-size:0.93rem;">
+            <div><strong>Election:</strong> {{ config.title }}</div>
+            <div><strong>Start Time:</strong> {{ config.start_time|date:"M d, Y h:i A" }}</div>
+            <div><strong>End Time:</strong> {{ config.end_time|date:"M d, Y h:i A" }}</div>
+            <div><strong>Status:</strong>
+                {% if is_before_start %}Scheduled (Not Started Yet)
+                {% elif is_after_end %}Closed (Voting Ended)
+                {% elif not config.is_active %}Paused by Election Commission
+                {% else %}Closed{% endif %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

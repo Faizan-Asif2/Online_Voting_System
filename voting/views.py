@@ -1,3 +1,200 @@
-from django.shortcuts import render
+import secrets
 
-# Create your views here.
+from django.contrib import messages
+from django.db import transaction
+from django.http import HttpResponseBadRequest, HttpResponseForbidden
+from django.shortcuts import redirect, render
+from django.utils import timezone
+
+from accounts.decorators import safe_reverse
+from accounts.models import Voter
+from core.models import Candidate, ElectionConfig, SeatType
+from voting.models import Vote, VoteReceipt
+
+try:
+    from dashboard.decorators import voter_required, voting_open_required
+except ImportError:
+    from accounts.decorators import voter_required, voting_open_required
+
+RECEIPT_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+
+def _generate_unique_receipt_code():
+    """Generate a unique human-readable receipt code formatted VOTE-XXXX-XXXX."""
+    for _ in range(10):
+        part1 = ''.join(secrets.choice(RECEIPT_ALPHABET) for _ in range(4))
+        part2 = ''.join(secrets.choice(RECEIPT_ALPHABET) for _ in range(4))
+        code = f'VOTE-{part1}-{part2}'
+        if not VoteReceipt.objects.filter(receipt_code=code).exists():
+            return code
+    raise RuntimeError('Unable to generate unique vote receipt code.')
+
+
+@voter_required
+@voting_open_required
+def ballot_view(request):
+    voter = request.user
+    if voter.must_change_password:
+        messages.info(request, 'Please update your temporary password before casting your vote.')
+        return redirect('change_password')
+
+    mna_const = voter.mna_constituency
+    mpa_const = voter.mpa_constituency
+    if mna_const is None or mpa_const is None:
+        return HttpResponseForbidden(
+            'Your voter profile is missing an assigned MNA or MPA constituency. '
+            'Please contact the Election Commission.'
+        )
+
+    config = ElectionConfig.get_current()
+    results_url = safe_reverse('voter_results', fallback=None)
+
+    if voter.has_voted:
+        status_code = 403 if request.method == 'POST' else 200
+        return render(
+            request,
+            'voting/already_voted.html',
+            {
+                'voter': voter,
+                'config': config,
+                'results_url': results_url,
+                'has_receipt': bool(request.session.get('last_receipt_code')),
+            },
+            status=status_code,
+        )
+
+    mna_candidates = Candidate.objects.filter(constituency=mna_const).select_related(
+        'party', 'constituency'
+    )
+    mpa_candidates = Candidate.objects.filter(constituency=mpa_const).select_related(
+        'party', 'constituency'
+    )
+
+    if request.method == 'POST':
+        raw_mna_id = request.POST.get('mna_candidate', '').strip()
+        raw_mpa_id = request.POST.get('mpa_candidate', '').strip()
+
+        if not raw_mna_id or not raw_mpa_id:
+            return HttpResponseBadRequest(
+                'Both an MNA candidate and an MPA candidate must be selected.'
+            )
+
+        try:
+            mna_id = int(raw_mna_id)
+            mpa_id = int(raw_mpa_id)
+        except ValueError:
+            return HttpResponseBadRequest('Malformed candidate identifier.')
+
+        mna_candidate = (
+            Candidate.objects.select_related('constituency', 'party').filter(pk=mna_id).first()
+        )
+        mpa_candidate = (
+            Candidate.objects.select_related('constituency', 'party').filter(pk=mpa_id).first()
+        )
+
+        if (
+            mna_candidate is None
+            or mpa_candidate is None
+            or mna_candidate.constituency_id != mna_const.pk
+            or mna_candidate.constituency.seat_type != SeatType.MNA
+            or mpa_candidate.constituency_id != mpa_const.pk
+            or mpa_candidate.constituency.seat_type != SeatType.MPA
+        ):
+            return HttpResponseBadRequest(
+                'Invalid ballot submission: selected candidate does not belong to your constituency.'
+            )
+
+        with transaction.atomic():
+            live_config = ElectionConfig.get_current()
+            if live_config is None or not live_config.is_voting_open():
+                return HttpResponseForbidden('Voting is no longer open.')
+
+            updated = Voter.objects.filter(
+                pk=voter.pk,
+                has_voted_mna=False,
+                has_voted_mpa=False,
+            ).update(
+                has_voted_mna=True,
+                has_voted_mpa=True,
+                voted_at=timezone.now(),
+            )
+            if updated != 1:
+                return render(
+                    request,
+                    'voting/already_voted.html',
+                    {
+                        'voter': voter,
+                        'config': live_config,
+                        'results_url': results_url,
+                        'has_receipt': bool(request.session.get('last_receipt_code')),
+                    },
+                    status=403,
+                )
+
+            Vote.objects.bulk_create([
+                Vote(
+                    candidate=mna_candidate,
+                    constituency=mna_const,
+                    seat_type=SeatType.MNA,
+                ),
+                Vote(
+                    candidate=mpa_candidate,
+                    constituency=mpa_const,
+                    seat_type=SeatType.MPA,
+                ),
+            ])
+
+            receipt = VoteReceipt.objects.create(
+                receipt_code=_generate_unique_receipt_code(),
+                mna_constituency=mna_const,
+                mpa_constituency=mpa_const,
+            )
+
+        request.session['last_receipt_code'] = receipt.receipt_code
+        messages.success(request, 'Your dual ballot (MNA & MPA) has been securely cast.')
+        return redirect('vote_receipt')
+
+    return render(
+        request,
+        'voting/ballot.html',
+        {
+            'voter': voter,
+            'mna_constituency': mna_const,
+            'mpa_constituency': mpa_const,
+            'mna_candidates': mna_candidates,
+            'mpa_candidates': mpa_candidates,
+            'election_config': config,
+        },
+    )
+
+
+@voter_required
+def vote_receipt_view(request):
+    voter = request.user
+    if not voter.has_voted:
+        messages.info(request, 'You have not cast your ballot yet.')
+        return redirect('ballot')
+
+    receipt_code = request.session.get('last_receipt_code')
+    receipt = None
+    if receipt_code:
+        receipt = (
+            VoteReceipt.objects.filter(receipt_code=receipt_code)
+            .select_related('mna_constituency', 'mpa_constituency')
+            .first()
+        )
+
+    config = ElectionConfig.get_current()
+    results_url = safe_reverse('voter_results', fallback=None)
+
+    return render(
+        request,
+        'voting/vote_receipt.html',
+        {
+            'voter': voter,
+            'receipt': receipt,
+            'config': config,
+            'results_url': results_url,
+            'results_available': bool(config and config.is_after_end() and results_url),
+        },
+    )

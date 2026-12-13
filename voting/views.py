@@ -2,7 +2,7 @@ import secrets
 
 from django.contrib import messages
 from django.db import transaction
-from django.http import HttpResponseBadRequest, HttpResponseForbidden
+from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
@@ -198,3 +198,53 @@ def vote_receipt_view(request):
             'results_available': bool(config and config.is_after_end() and results_url),
         },
     )
+
+
+@voter_required
+def download_receipt_view(request):
+    """Download the voter's anonymous digital vote receipt as a text file."""
+    voter = request.user
+    if not voter.has_voted:
+        return redirect('ballot')
+
+    receipt_code = request.session.get('last_receipt_code')
+    if not receipt_code:
+        messages.warning(request, 'No active receipt found in this session to download.')
+        return redirect('vote_receipt')
+
+    receipt = (
+        VoteReceipt.objects.filter(receipt_code=receipt_code)
+        .select_related('mna_constituency', 'mpa_constituency')
+        .first()
+    )
+    if receipt is None:
+        messages.error(request, 'Receipt record could not be found.')
+        return redirect('vote_receipt')
+
+    config = ElectionConfig.get_current()
+    election_title = config.title if config else 'Online Voting System (MNA & MPA)'
+    local_issued = timezone.localtime(receipt.issued_at)
+
+    lines = [
+        '============================================================',
+        f'  {election_title}',
+        '  OFFICIAL DIGITAL VOTE RECEIPT',
+        '============================================================',
+        '',
+        f'Receipt Code     : {receipt.receipt_code}',
+        f'Issued At        : {local_issued:%Y-%m-%d %I:%M %p %Z}',
+        f'MNA Constituency : {receipt.mna_constituency.code} - {receipt.mna_constituency.name}',
+        f'MPA Constituency : {receipt.mpa_constituency.code} - {receipt.mpa_constituency.name}',
+        '',
+        '------------------------------------------------------------',
+        'BALLOT SECRECY NOTICE:',
+        'Your MNA and MPA votes were recorded anonymously.',
+        'Neither this receipt nor your voter record stores which',
+        'candidates you selected.',
+        '============================================================',
+        '',
+    ]
+
+    response = HttpResponse('\n'.join(lines), content_type='text/plain; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="vote-receipt-{receipt.receipt_code}.txt"'
+    return response

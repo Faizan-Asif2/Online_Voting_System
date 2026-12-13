@@ -130,6 +130,18 @@ class DualBallotVotingTests(TestCase):
         self.assertEqual(receipt_resp.status_code, 200)
         self.assertContains(receipt_resp, receipt.receipt_code)
 
+        # Receipt download returns downloadable attachment without exposing candidate choice
+        dl_resp = self.client.get(reverse('download_receipt'))
+        self.assertEqual(dl_resp.status_code, 200)
+        self.assertIn('attachment;', dl_resp['Content-Disposition'])
+        self.assertIn(receipt.receipt_code, dl_resp['Content-Disposition'])
+        dl_body = dl_resp.content.decode('utf-8')
+        self.assertIn(receipt.receipt_code, dl_body)
+        self.assertIn('NA-114', dl_body)
+        self.assertIn('PP-140', dl_body)
+        self.assertNotIn('NA1 Candidate', dl_body)
+        self.assertNotIn('PP1 Candidate', dl_body)
+
         # Duplicate vote attempt is blocked
         dup_resp = self.client.post(
             reverse('ballot'),

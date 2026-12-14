@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Your Constituency Results — Online Voting System{% endblock %}
+
+{% block content %}
+<style>
+    .voter-results { color: #19352a; }
+    .voter-results h1 { margin: 0 0 .45rem; font-size: clamp(1.65rem, 4vw, 2.2rem); }
+    .results-intro { margin: 0 0 1.25rem; color: #53675d; }
+    .seat-result { margin: 1rem 0; padding: 1.1rem; border: 1px solid #dce7df; border-radius: .65rem; background: #fff; }
+    .seat-result h2 { margin: 0; font-size: 1.25rem; }
+    .seat-code { margin: .35rem 0 1rem; color: #53675d; }
+    .winner-callout { margin: 0 0 1rem; border-left: 4px solid #278454; background: #edf7f0; padding: .75rem .9rem; }
+    .winner-callout.is-tie { border-left-color: #d49b2c; background: #fff8e8; }
+    .candidate-table-wrap { overflow-x: auto; }
+    .candidate-table { width: 100%; border-collapse: collapse; min-width: 480px; }
+    .candidate-table th, .candidate-table td { padding: .65rem .5rem; border-bottom: 1px solid #edf1ee; text-align: left; }
+    .candidate-table th { color: #53675d; font-size: .85rem; }
+    .candidate-table td:nth-child(n+3), .candidate-table th:nth-child(n+3) { text-align: right; }
+    .charts { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(14rem, 1fr); gap: 1rem; margin-top: 1.25rem; }
+    .chart-panel h3 { margin: 0 0 .5rem; font-size: .95rem; }
+    .chart-frame { height: 250px; }
+    .empty-seat { border-left: 4px solid #9aa99f; background: #f3f6f4; padding: .8rem; }
+    @media (max-width: 680px) { .charts { grid-template-columns: 1fr; } .seat-result { padding: .9rem; } }
+</style>
+
+<div class="voter-results">
+    <h1>Your constituency results</h1>
+    <p class="results-intro">These results show only the constituencies assigned to your voter profile.</p>
+
+    {% for seat in seat_results %}
+        <section class="seat-result" aria-labelledby="{{ seat.key }}-heading">
+            <h2 id="{{ seat.key }}-heading">{{ seat.seat_label }}</h2>
+            {% if seat.constituency %}
+                <p class="seat-code">{{ seat.constituency.code }} — {{ seat.constituency.name }}</p>
+                {% if seat.result.is_tie %}
+                    <p class="winner-callout is-tie"><strong>{{ seat.result.winner_label }}</strong></p>
+                {% elif seat.result.winner %}
+                    <p class="winner-callout"><strong>Winner:</strong> {{ seat.result.winner.full_name }} ({{ seat.result.winner.party_label }})</p>
+                {% else %}
+                    <p class="winner-callout">No votes have been recorded in this constituency.</p>
+                {% endif %}
+
+                {% if seat.result.candidates %}
+                    <div class="candidate-table-wrap">
+                        <table class="candidate-table">
+                            <thead><tr><th>Candidate</th><th>Party</th><th>Votes</th><th>Vote share</th><th>Rank</th></tr></thead>
+                            <tbody>
+                                {% for row in seat.result.candidates %}
+                                    <tr>
+                                        <td>{{ row.candidate.full_name }}</td>
+                                        <td>{{ row.candidate.party_label }}</td>
+                                        <td>{{ row.votes }}</td>
+                                        <td>{{ row.vote_share }}%</td>
+                                        <td>{{ row.rank_label }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="charts">
+                        <div class="chart-panel">
+                            <h3>Candidate votes</h3>
+                            <div class="chart-frame"><canvas id="{{ seat.key }}-votes-chart" role="img" aria-label="Candidate vote counts for {{ seat.constituency.code }}"></canvas></div>
+                        </div>
+                        <div class="chart-panel">
+                            <h3>Vote share</h3>
+                            <div class="chart-frame"><canvas id="{{ seat.key }}-share-chart" role="img" aria-label="Candidate vote share for {{ seat.constituency.code }}"></canvas></div>
+                        </div>
+                    </div>
+                {% endif %}
+            {% else %}
+                <p class="empty-seat">No {{ seat.seat_label }} constituency is assigned to your profile.</p>
+            {% endif %}
+        </section>
+    {% endfor %}
+</div>
+{{ chart_data|json_script:'voter-results-data' }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/results-charts.js' %}" defer></script>
+{% endblock %}

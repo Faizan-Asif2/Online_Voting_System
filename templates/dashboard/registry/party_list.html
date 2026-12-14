@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Parties{% endblock %}
+{% block content %}
+{% include 'dashboard/registry/_styles.html' %}
+<div class="registry-wrap">
+    <div class="registry-head"><h1>Parties</h1><div class="registry-actions"><a class="civic-btn civic-btn-secondary" href="{% url 'registry_home' %}">Registry</a><a class="civic-btn civic-btn-primary" href="{% url 'registry_party_add' %}">Add party</a></div></div>
+    <section class="registry-card registry-table-wrap"><table class="registry-table"><thead><tr><th>Name</th><th>Abbreviation</th><th>Symbol</th><th>Candidates</th><th>Actions</th></tr></thead><tbody>
+        {% for item in parties %}<tr><td>{{ item.name }}</td><td>{{ item.abbreviation }}</td><td>{% if item.symbol_image %}<img src="{{ item.symbol_image.url }}" alt="{{ item.name }} symbol" width="48">{% else %}—{% endif %}</td><td>{{ item.candidate_count }}</td><td><div class="registry-actions"><a href="{% url 'registry_party_edit' item.pk %}">Edit</a><a href="{% url 'registry_party_delete' item.pk %}">Delete</a></div></td></tr>{% empty %}<tr><td colspan="5">No parties registered.</td></tr>{% endfor %}
+    </tbody></table></section>
+</div>
+{% endblock %}

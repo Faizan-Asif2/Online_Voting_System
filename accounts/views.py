@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.db.models import F, Q
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
@@ -11,7 +12,7 @@ from accounts.forms import CNICLoginForm, OTPVerificationForm
 from accounts.models import EmailOTP, Voter
 from accounts.utils import (
     LOGIN_MAX_ATTEMPTS,
-    OTP_EXPIRY_MINUTES,
+    OTP_EXPIRY_SECONDS,
     OTP_MAX_ATTEMPTS,
     clear_login_failures,
     create_and_send_otp,
@@ -48,9 +49,6 @@ def _post_login_redirect(request, user, next_url=None):
         if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
             return next_url
         return safe_reverse('admin_dashboard', fallback=safe_reverse('credential_dispatch'))
-
-    if user.must_change_password:
-        return safe_reverse('change_password')
 
     if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
         return next_url
@@ -109,7 +107,16 @@ def login_view(request):
             messages.success(request, f'Signed in as Administrator ({user.full_name}).')
             return redirect(_post_login_redirect(request, user, next_url))
 
-        create_and_send_otp(user)
+        try:
+            create_and_send_otp(user)
+        except Exception as exc:
+            form.add_error(
+                None,
+                f'Unable to send verification OTP email ({exc}). '
+                'Please check SMTP credentials in .env or switch DEMO_OFFLINE_EMAIL=True.',
+            )
+            return render(request, 'accounts/login.html', {'form': form, 'next': next_url})
+
         request.session['pending_otp_voter_id'] = user.pk
         if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
             request.session['pending_otp_next'] = next_url
@@ -150,7 +157,7 @@ def verify_otp_view(request):
         elif otp.is_expired():
             otp.is_used = True
             otp.save(update_fields=['is_used'])
-            form.add_error(None, 'Your OTP has expired (5-minute limit). Please resend a new code.')
+            form.add_error(None, 'Your OTP has expired (60-second limit). Please resend a new code.')
         elif otp.attempts >= OTP_MAX_ATTEMPTS:
             otp.is_used = True
             otp.save(update_fields=['is_used'])
@@ -183,12 +190,17 @@ def verify_otp_view(request):
                     f'Incorrect OTP code. {remaining} attempt(s) remaining.',
                 )
 
+    otp_seconds_remaining = 0
+    if otp and not otp.is_expired():
+        otp_seconds_remaining = max(0, int((otp.expires_at - timezone.now()).total_seconds()))
+
     context = {
         'form': form,
         'voter': voter,
         'masked_email': _mask_email(voter.email),
         'cooldown_remaining': cooldown_remaining,
-        'otp_expiry_minutes': OTP_EXPIRY_MINUTES,
+        'otp_expiry_seconds': OTP_EXPIRY_SECONDS,
+        'otp_seconds_remaining': otp_seconds_remaining,
         'otp_max_attempts': OTP_MAX_ATTEMPTS,
         'otp_attempts_used': otp.attempts if otp else 0,
         'has_active_otp': bool(otp and not otp.is_expired() and otp.attempts < OTP_MAX_ATTEMPTS),
@@ -213,8 +225,11 @@ def resend_otp_view(request):
         messages.warning(request, f'Please wait {cooldown} second(s) before requesting a new OTP.')
         return redirect('verify_otp')
 
-    create_and_send_otp(voter)
-    messages.success(request, f'A new 6-digit OTP has been sent to {_mask_email(voter.email)}.')
+    try:
+        create_and_send_otp(voter)
+        messages.success(request, f'A new 6-digit OTP has been sent to {_mask_email(voter.email)}.')
+    except Exception as exc:
+        messages.error(request, f'Failed to resend OTP email: {exc}')
     return redirect('verify_otp')
 
 
@@ -258,6 +273,8 @@ def credential_dispatch_view(request):
         elif action == 'send_selected':
             voter_ids = request.POST.getlist('voter_ids')
             target_voters = Voter.objects.filter(pk__in=voter_ids, is_staff=False, is_active=True)
+        elif action == 'send_all':
+            target_voters = Voter.objects.filter(is_staff=False, is_active=True)
         elif action == 'send_all_unvoted':
             target_voters = Voter.objects.filter(
                 is_staff=False,
@@ -270,11 +287,17 @@ def credential_dispatch_view(request):
         if not target_list:
             messages.warning(request, 'No eligible voters were selected for credential dispatch.')
         else:
-            count = dispatch_temporary_credentials(target_list)
-            messages.success(
-                request,
-                f'Generated temporary passwords and dispatched credential emails to {count} voter(s).',
-            )
+            try:
+                count = dispatch_temporary_credentials(target_list)
+                messages.success(
+                    request,
+                    f'Generated temporary passwords and dispatched credential emails to {count} voter(s).',
+                )
+            except Exception as exc:
+                messages.error(
+                    request,
+                    f'Email dispatch failed: {exc}. Check SMTP settings or DEMO_OFFLINE_EMAIL.',
+                )
         return redirect('credential_dispatch')
 
     query = request.GET.get('q', '').strip()

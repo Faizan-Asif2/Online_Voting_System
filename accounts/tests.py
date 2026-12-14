@@ -63,6 +63,9 @@ class AuthenticationFlowTests(TestCase):
         otp_code = self._extract_otp_from_last_email()
         otp_obj = EmailOTP.objects.get(voter=self.voter, is_used=False)
         self.assertNotEqual(otp_obj.code_hash, otp_code)
+        ttl = (otp_obj.expires_at - otp_obj.created_at).total_seconds()
+        self.assertLessEqual(ttl, 61)
+        self.assertGreaterEqual(ttl, 55)
 
         verify_resp = self.client.post(reverse('verify_otp'), {'otp_code': otp_code})
         self.assertRedirects(verify_resp, reverse('ballot'), fetch_redirect_response=False)
@@ -170,3 +173,20 @@ class AuthenticationFlowTests(TestCase):
         self.voter.refresh_from_db()
         self.assertTrue(self.voter.must_change_password)
         self.assertFalse(self.voter.check_password('StrongPassword!1'))
+
+        # Voter can log in with the emailed temporary password + 60s OTP and go straight to ballot
+        body = mail.outbox[-1].body
+        pw_match = re.search(r'Password:\s*(\S+)', body)
+        self.assertIsNotNone(pw_match)
+        emailed_password = pw_match.group(1)
+
+        self.client.logout()
+        mail.outbox.clear()
+        login_resp = self.client.post(
+            reverse('login'),
+            {'cnic': self.voter.cnic, 'password': emailed_password},
+        )
+        self.assertRedirects(login_resp, reverse('verify_otp'))
+        otp_code = self._extract_otp_from_last_email()
+        verify_resp = self.client.post(reverse('verify_otp'), {'otp_code': otp_code})
+        self.assertRedirects(verify_resp, reverse('ballot'), fetch_redirect_response=False)

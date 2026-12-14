@@ -24,10 +24,16 @@ class Command(BaseCommand):
             action='store_true',
             help='Seed the election schedule in a closed state (already ended) for results testing.',
         )
+        parser.add_argument(
+            '--live',
+            action='store_true',
+            help='Seed all 60 voters as unvoted with an upcoming schedule so Admin can dispatch passwords before voting starts.',
+        )
 
     def handle(self, *args, **options):
         reset = options['reset']
         closed = options['closed']
+        live = options['live']
 
         if not reset and (
             Constituency.objects.exists() or Voter.objects.exists() or Party.objects.exists()
@@ -45,26 +51,33 @@ class Command(BaseCommand):
             parties = self._create_parties()
             candidates_by_code = self._create_candidates(constituencies, parties)
             voters = self._create_voters(constituencies)
-            self._cast_seed_votes(voters, candidates_by_code)
-            config = self._create_election_config(closed=closed)
+            if not live:
+                self._cast_seed_votes(voters, candidates_by_code)
+            config = self._create_election_config(closed=closed, live=live)
 
         self.stdout.write(self.style.SUCCESS('Election demonstration data seeded successfully!'))
         self.stdout.write('')
         self.stdout.write('--- Demo Credentials ---')
         self.stdout.write(f'  Admin CNIC : {admin_user.cnic}   | Password: Admin@12345')
-        self.stdout.write('  Voter Password (all 60 voters): Vote@12345')
-        self.stdout.write('  Unvoted Test Voters (51-60):')
-        for voter in voters[50:]:
-            self.stdout.write(
-                f'    {voter.cnic} ({voter.full_name}) — '
-                f'{voter.mna_constituency.code} / {voter.mpa_constituency.code}'
-            )
+        self.stdout.write('  Voter Emails: bcsf24m001@pucit.edu.pk .. bcsf24m060@pucit.edu.pk')
+        self.stdout.write('  Voter Password (initial seed, all 60 voters): Vote@12345')
+        if live:
+            self.stdout.write('  Mode: LIVE (all 60 voters unvoted, election upcoming — dispatch passwords then open voting)')
+        else:
+            self.stdout.write('  Unvoted Test Voters (51-60):')
+            for voter in voters[50:]:
+                self.stdout.write(
+                    f'    {voter.cnic} | {voter.email} ({voter.full_name}) — '
+                    f'{voter.mna_constituency.code} / {voter.mpa_constituency.code}'
+                )
         self.stdout.write('')
+        status_label = 'CLOSED' if closed else ('UPCOMING' if live else 'OPEN')
         self.stdout.write(
             f'  Election Window: {config.start_time:%Y-%m-%d %H:%M} to {config.end_time:%Y-%m-%d %H:%M} '
-            f'({"CLOSED" if closed else "OPEN"})'
+            f'({status_label})'
         )
-        self.stdout.write('  Intentional 1st-place tie seeded in NA-114 (7 vs 7 votes).')
+        if not live:
+            self.stdout.write('  Intentional 1st-place tie seeded in NA-114 (7 vs 7 votes).')
 
     def _reset_data(self):
         Vote.objects.all().delete()
@@ -167,6 +180,54 @@ class Command(BaseCommand):
             candidates_by_code[code] = created
         return candidates_by_code
 
+    STUDENT_NAMES_BY_ROLL = {
+        1: 'Muhammad Huzaifa Farrukh',
+        2: 'Hafiz M Talal',
+        3: 'Hammad Ashfaq',
+        5: 'Mirza Shahbaz Ali Baig',
+        6: 'Asadullah',
+        7: 'Maaz Bin Asif',
+        9: 'Abdul Rahman Iqbal',
+        10: 'Ali Hamza Maqsood',
+        11: 'Muhammad Saad',
+        12: 'Anus Toqeer',
+        13: 'Zainab Irfan',
+        14: 'Muhammad Soman Shabbir Abbasi',
+        15: 'Muhammad Ahmad',
+        16: 'Farah Tanveer',
+        17: 'Umer Farooq Afridi',
+        18: 'Muhammad Sultan',
+        19: 'Abdul Rehman Gulshan',
+        21: 'Abdul Rahman Bin Abid',
+        22: 'Muhammad Waleed Bin Imran',
+        24: 'Rabia',
+        27: 'Maham Waseem',
+        28: 'Sana Saqib',
+        29: 'Hassan Askari',
+        30: 'Muhammad Dawood',
+        31: 'Emaan Fatima',
+        32: 'Ayesha Bint E Younas',
+        33: 'Syed Ahmad Raza',
+        34: 'Muhammad Abdullah Bajwa',
+        35: 'Ali Hamza Abdul Razzaq',
+        37: 'Faizan Asif',
+        38: 'Hifza Malook',
+        39: 'Ali Hamza Bhatti',
+        41: 'Ahmad Fayyaz',
+        42: 'Saad Mujib',
+        43: 'Muhammad Ahsan Imran',
+        44: 'Maila Chaudhry',
+        45: 'Hareem Fatima',
+        46: 'Gulshan Mushtaq',
+        49: 'Huzayfa Siddique',
+        50: 'Maryam Raza',
+        51: 'Hafza Kokab',
+        52: 'Rida Amir',
+        53: 'Junaid Javed',
+        55: 'Ahmed Tanveer',
+        60: 'Ayesha Hassan',
+    }
+
     def _create_voters(self, constituencies):
         first_names = [
             'Ali', 'Sara', 'Ahmed', 'Fatima', 'Hassan',
@@ -198,8 +259,9 @@ class Command(BaseCommand):
         voters = []
         for idx, (mna_code, mpa_code) in enumerate(pairings, start=1):
             cnic = f'35201-{1000000 + idx}-1'
-            email = f'voter{idx:02d}@example.local'
-            full_name = f'{first_names[(idx - 1) % len(first_names)]} {last_names[(idx - 1) % len(last_names)]} {idx}'
+            email = f'bcsf24m{idx:03d}@pucit.edu.pk'
+            default_name = f'{first_names[(idx - 1) % len(first_names)]} {last_names[(idx - 1) % len(last_names)]} {idx}'
+            full_name = self.STUDENT_NAMES_BY_ROLL.get(idx, default_name)
             voter = Voter.objects.create_user(
                 cnic=cnic,
                 email=email,
@@ -272,11 +334,14 @@ class Command(BaseCommand):
         Vote.objects.bulk_create(votes_to_create)
         VoteReceipt.objects.bulk_create(receipts_to_create)
 
-    def _create_election_config(self, closed=False):
+    def _create_election_config(self, closed=False, live=False):
         now = timezone.now()
         if closed:
             start_time = now - timedelta(hours=9)
             end_time = now - timedelta(hours=1)
+        elif live:
+            start_time = now + timedelta(minutes=10)
+            end_time = now + timedelta(hours=2)
         else:
             start_time = now - timedelta(hours=1)
             end_time = now + timedelta(hours=8)

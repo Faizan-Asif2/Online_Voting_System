@@ -7,10 +7,11 @@ from django.core.mail import get_connection, send_mail
 from django.utils import timezone
 
 from accounts.models import EmailOTP
+from core.models import ElectionConfig
 
-OTP_EXPIRY_MINUTES = 5
+OTP_EXPIRY_SECONDS = 60
 OTP_MAX_ATTEMPTS = 5
-OTP_RESEND_COOLDOWN_SECONDS = 60
+OTP_RESEND_COOLDOWN_SECONDS = 30
 
 LOGIN_MAX_ATTEMPTS = 5
 LOGIN_LOCKOUT_SECONDS = 300
@@ -63,7 +64,7 @@ def create_and_send_otp(voter):
     otp = EmailOTP.objects.create(
         voter=voter,
         code_hash=make_password(raw_code),
-        expires_at=timezone.now() + timedelta(minutes=OTP_EXPIRY_MINUTES),
+        expires_at=timezone.now() + timedelta(seconds=OTP_EXPIRY_SECONDS),
     )
 
     subject = 'Online Voting System — Your 6-Digit Verification Code'
@@ -71,7 +72,7 @@ def create_and_send_otp(voter):
         f'Assalam-o-Alaikum {voter.full_name},\n\n'
         f'Your 6-digit One-Time Password (OTP) for voter verification is:\n\n'
         f'    {raw_code}\n\n'
-        f'This code will expire in {OTP_EXPIRY_MINUTES} minutes and allows up to '
+        f'This code will expire in {OTP_EXPIRY_SECONDS} seconds and allows up to '
         f'{OTP_MAX_ATTEMPTS} verification attempts.\n'
         f'If you did not request this code, please contact the Election Commission.\n'
     )
@@ -108,6 +109,16 @@ def generate_temporary_password():
 def dispatch_temporary_credentials(voters):
     """Assign fresh hashed temporary passwords and email them to voters."""
     connection = get_connection()
+    config = ElectionConfig.get_current()
+    window_line = ''
+    if config:
+        local_start = timezone.localtime(config.start_time)
+        local_end = timezone.localtime(config.end_time)
+        window_line = (
+            f'  Voting Window: {local_start:%Y-%m-%d %I:%M %p} to '
+            f'{local_end:%Y-%m-%d %I:%M %p}\n'
+        )
+
     sent_count = 0
     for voter in voters:
         temp_password = generate_temporary_password()
@@ -120,10 +131,12 @@ def dispatch_temporary_credentials(voters):
             f'Assalam-o-Alaikum {voter.full_name},\n\n'
             f'Your voter portal credentials are ready:\n'
             f'  CNIC: {voter.cnic}\n'
-            f'  Temporary Password: {temp_password}\n'
+            f'  Password: {temp_password}\n'
             f'  MNA Constituency: {voter.mna_constituency.code if voter.mna_constituency else "Unassigned"}\n'
-            f'  MPA Constituency: {voter.mpa_constituency.code if voter.mpa_constituency else "Unassigned"}\n\n'
-            f'Please log in and change your temporary password upon first sign-in.\n'
+            f'  MPA Constituency: {voter.mpa_constituency.code if voter.mpa_constituency else "Unassigned"}\n'
+            f'{window_line}\n'
+            f'When voting opens, log in with your CNIC and password above, then confirm '
+            f'the 60-second OTP sent to this email address to cast your ballot.\n'
         )
         send_mail(
             subject=subject,

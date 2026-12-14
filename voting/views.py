@@ -47,10 +47,6 @@ def _render_voting_error(request, status_code, error_title, error_message):
 @voting_open_required
 def ballot_view(request):
     voter = request.user
-    if voter.must_change_password:
-        messages.info(request, 'Please update your temporary password before casting your vote.')
-        return redirect('change_password')
-
     mna_const = voter.mna_constituency
     mpa_const = voter.mpa_constituency
     if mna_const is None or mpa_const is None:

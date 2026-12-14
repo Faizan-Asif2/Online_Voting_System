@@ -15,13 +15,21 @@
         <h1 style="margin:0 0 6px; font-size:var(--text-h1);">Verify Email OTP</h1>
         <p style="margin:0 0 var(--space-4); color:var(--color-slate-500); font-size:var(--text-small);">
             Enter the 6-digit code sent to <strong>{{ masked_email }}</strong>.
-            Expires in <strong>{{ otp_expiry_minutes }} minutes</strong>.
+            Valid for <strong>{{ otp_expiry_seconds }} seconds</strong>.
         </p>
 
         <div class="otp-meta">
             <span>Attempts used: <strong class="tabular">{{ otp_attempts_used }} / {{ otp_max_attempts }}</strong></span>
-            <span class="civic-badge {% if has_active_otp %}badge-open{% else %}badge-closed{% endif %}">
-                {% if has_active_otp %}Code Active{% else %}Needs New Code{% endif %}
+            <span
+                id="otpExpiryBadge"
+                class="civic-badge {% if has_active_otp %}badge-open{% else %}badge-closed{% endif %}"
+                data-expiry="{{ otp_seconds_remaining }}"
+            >
+                {% if has_active_otp %}
+                    Expires in <span id="otpExpiryText" class="tabular mono" style="margin-left:4px;">00:{{ otp_seconds_remaining|stringformat:"02d" }}</span>
+                {% else %}
+                    Code Expired
+                {% endif %}
             </span>
         </div>
 
@@ -142,6 +150,27 @@
                 }
             });
         });
+    }
+
+    var expiryBadge = document.getElementById('otpExpiryBadge');
+    if (expiryBadge) {
+        var expLeft = parseInt(expiryBadge.dataset.expiry || '0', 10);
+        if (expLeft > 0) {
+            var expTimer = setInterval(function () {
+                expLeft -= 1;
+                if (expLeft <= 0) {
+                    clearInterval(expTimer);
+                    expiryBadge.className = 'civic-badge badge-closed';
+                    expiryBadge.textContent = 'Code Expired — Resend OTP';
+                } else {
+                    var expSpan = document.getElementById('otpExpiryText');
+                    if (expSpan) expSpan.textContent = '00:' + String(expLeft).padStart(2, '0');
+                    if (expLeft <= 15) {
+                        expiryBadge.className = 'civic-badge badge-tie';
+                    }
+                }
+            }, 1000);
+        }
     }
 
     var btn = document.getElementById('resendOtpBtn');

@@ -189,6 +189,10 @@ class SeedElectionCommandTests(TestCase):
         )
         self.assertEqual(Vote.objects.count(), 100)
         self.assertEqual(VoteReceipt.objects.count(), 50)
+        self.assertTrue(Voter.objects.filter(email='bcsf24m001@pucit.edu.pk', full_name='Muhammad Huzaifa Farrukh').exists())
+        self.assertTrue(Voter.objects.filter(email='bcsf24m037@pucit.edu.pk', full_name='Faizan Asif').exists())
+        self.assertTrue(Voter.objects.filter(email='bcsf24m004@pucit.edu.pk', full_name='Fatima Raza 4').exists())
+        self.assertTrue(Voter.objects.filter(email='bcsf24m060@pucit.edu.pk', full_name='Ayesha Hassan').exists())
 
         # Verify intentional 1st-place tie in NA-114 (7 vs 7)
         na114_counts = sorted(
@@ -200,3 +204,14 @@ class SeedElectionCommandTests(TestCase):
         )
         self.assertEqual(na114_counts[0], 7)
         self.assertEqual(na114_counts[1], 7)
+
+    def test_seed_election_live_mode_creates_60_unvoted_pucit_voters_and_upcoming_window(self):
+        call_command('seed_election', '--reset', '--live')
+        self.assertEqual(Voter.objects.filter(is_staff=False).count(), 60)
+        self.assertEqual(
+            Voter.objects.filter(is_staff=False, has_voted_mna=False, has_voted_mpa=False).count(),
+            60,
+        )
+        self.assertEqual(Vote.objects.count(), 0)
+        config = ElectionConfig.get_current()
+        self.assertTrue(config.is_before_start())

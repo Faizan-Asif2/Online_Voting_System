@@ -1,26 +1,35 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Cast Dual Ballot (MNA &amp; MPA) — Online Voting System{% endblock %}
 
 {% block content %}
 {% include 'voting/_voting_styles.html' %}
 
-<div class="election-banner">
+<section class="civic-card voting-header-card">
     <div>
-        <h1 style="margin:0; font-size:1.45rem; color:#0f5132;">
-            {{ election_config.title|default:"General Elections" }}
-        </h1>
-        <p style="margin:0.25rem 0 0; color:#4f5f56; font-size:0.93rem;">
-            Select <strong>one</strong> MNA candidate and <strong>one</strong> MPA candidate.
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+            <span class="civic-badge badge-open">Voting Open</span>
+            <span class="civic-badge badge-mna">MNA: {{ mna_constituency.code }}</span>
+            <span class="civic-badge badge-mpa">MPA: {{ mpa_constituency.code }}</span>
+        </div>
+        <h1 style="margin:0; font-size:var(--text-h1);">{{ election_config.title|default:"General Elections" }}</h1>
+        <p style="margin:4px 0 0; color:var(--color-slate-500); font-size:var(--text-small);">
+            Choose <strong>one National Assembly (Green)</strong> candidate and <strong>one Provincial Assembly (White)</strong> candidate.
             Both votes are cast together anonymously.
         </p>
     </div>
+
     {% if election_config %}
-    <div id="countdown-container" class="countdown-pill" data-end-time="{{ election_config.end_time.isoformat }}">
-        Time Remaining: <span id="countdown-timer">--:--:--</span>
+    <div id="countdown-container" class="civic-countdown" data-end-time="{{ election_config.end_time.isoformat }}" role="status" aria-live="off">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span>Closes in</span>
+        <strong id="countdown-timer">--:--:--</strong>
     </div>
     {% endif %}
-</div>
+</section>
 
 <form method="post" id="dualBallotForm">
     {% csrf_token %}
@@ -30,11 +39,11 @@
         <section class="ballot-panel ballot-mna" aria-labelledby="mna-heading">
             <div class="ballot-header">
                 <div>
-                    <span class="seat-badge seat-badge-mna">MNA Ballot (Green)</span>
-                    <h2 id="mna-heading" style="margin:0.45rem 0 0; font-size:1.2rem; color:#0f5132;">
+                    <span class="civic-badge badge-mna">National Assembly (MNA) &middot; Green Ballot</span>
+                    <h2 id="mna-heading" style="margin:8px 0 2px; font-size:var(--text-h2);">
                         {{ mna_constituency.code }} — {{ mna_constituency.name }}
                     </h2>
-                    <small style="color:#365544;">{{ mna_constituency.city }} | National Assembly</small>
+                    <span style="font-size:var(--text-caption); color:var(--color-slate-500);">{{ mna_constituency.city }}</span>
                 </div>
             </div>
 
@@ -46,9 +55,14 @@
                         name="mna_candidate"
                         value="{{ candidate.pk }}"
                         data-name="{{ candidate.full_name }}"
-                        data-party="{{ candidate.party.name|default:'Independent' }} ({{ candidate.party_label }})"
+                        data-party="{% if candidate.party %}{{ candidate.party.name }} ({{ candidate.party.abbreviation }}){% else %}Independent{% endif %}"
                         required
                     >
+                    <span class="radio-ring" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                    </span>
                     <div class="avatar-box">
                         {% if candidate.photo %}
                             <img src="{{ candidate.photo.url }}" alt="{{ candidate.full_name }}">
@@ -60,9 +74,10 @@
                         <div class="candidate-name">{{ candidate.full_name }}</div>
                         <div class="candidate-party">
                             {% if candidate.party %}
-                                {{ candidate.party.name }} (<strong>{{ candidate.party.abbreviation }}</strong>)
+                                <span>{{ candidate.party.name }}</span>
+                                <span class="civic-badge badge-mna" style="padding:2px 8px;">{{ candidate.party.abbreviation }}</span>
                             {% else %}
-                                <strong>Independent Candidate</strong>
+                                <span class="civic-badge badge-closed" style="padding:2px 8px;">Independent</span>
                             {% endif %}
                         </div>
                     </div>
@@ -71,7 +86,7 @@
                     {% endif %}
                 </label>
                 {% empty %}
-                <p style="color:#4f5f56;">No MNA candidates registered for this constituency.</p>
+                <p style="color:var(--color-slate-500);">No MNA candidates registered for this constituency.</p>
                 {% endfor %}
             </div>
         </section>
@@ -80,11 +95,11 @@
         <section class="ballot-panel ballot-mpa" aria-labelledby="mpa-heading">
             <div class="ballot-header">
                 <div>
-                    <span class="seat-badge seat-badge-mpa">MPA Ballot (White)</span>
-                    <h2 id="mpa-heading" style="margin:0.45rem 0 0; font-size:1.2rem; color:#1e293b;">
+                    <span class="civic-badge badge-mpa">Provincial Assembly (MPA) &middot; White Ballot</span>
+                    <h2 id="mpa-heading" style="margin:8px 0 2px; font-size:var(--text-h2);">
                         {{ mpa_constituency.code }} — {{ mpa_constituency.name }}
                     </h2>
-                    <small style="color:#475569;">{{ mpa_constituency.city }} | Provincial Assembly</small>
+                    <span style="font-size:var(--text-caption); color:var(--color-slate-500);">{{ mpa_constituency.city }}</span>
                 </div>
             </div>
 
@@ -96,10 +111,15 @@
                         name="mpa_candidate"
                         value="{{ candidate.pk }}"
                         data-name="{{ candidate.full_name }}"
-                        data-party="{{ candidate.party.name|default:'Independent' }} ({{ candidate.party_label }})"
+                        data-party="{% if candidate.party %}{{ candidate.party.name }} ({{ candidate.party.abbreviation }}){% else %}Independent{% endif %}"
                         required
                     >
-                    <div class="avatar-box" style="background:#e2e8f0; color:#1e293b;">
+                    <span class="radio-ring" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                    </span>
+                    <div class="avatar-box" style="background:var(--color-surface-muted); color:var(--color-slate-700);">
                         {% if candidate.photo %}
                             <img src="{{ candidate.photo.url }}" alt="{{ candidate.full_name }}">
                         {% else %}
@@ -110,9 +130,10 @@
                         <div class="candidate-name">{{ candidate.full_name }}</div>
                         <div class="candidate-party">
                             {% if candidate.party %}
-                                {{ candidate.party.name }} (<strong>{{ candidate.party.abbreviation }}</strong>)
+                                <span>{{ candidate.party.name }}</span>
+                                <span class="civic-badge badge-mpa" style="padding:2px 8px;">{{ candidate.party.abbreviation }}</span>
                             {% else %}
-                                <strong>Independent Candidate</strong>
+                                <span class="civic-badge badge-closed" style="padding:2px 8px;">Independent</span>
                             {% endif %}
                         </div>
                     </div>
@@ -121,20 +142,24 @@
                     {% endif %}
                 </label>
                 {% empty %}
-                <p style="color:#475569;">No MPA candidates registered for this constituency.</p>
+                <p style="color:var(--color-slate-500);">No MPA candidates registered for this constituency.</p>
                 {% endfor %}
             </div>
         </section>
     </div>
 
-    <div id="ballotValidationError" class="inline-error" role="alert"></div>
+    <div id="ballotValidationError" class="civic-error-box" role="alert" style="display:none; margin-top:var(--space-4);"></div>
 
-    <div class="submit-bar">
-        <div style="color:#4f5f56; font-size:0.93rem;">
-            <strong>Privacy Guarantee:</strong> Your selections are stored without any link to your identity.
+    <div class="sticky-ballot-bar">
+        <div class="selection-progress">
+            <span style="font-weight:700; font-size:var(--text-small);">
+                Ballot Progress: <span id="selectionCount" class="tabular">0</span>/2 Selected
+            </span>
+            <span id="pillMna" class="selection-pill">MNA: Pending</span>
+            <span id="pillMpa" class="selection-pill">MPA: Pending</span>
         </div>
-        <button type="button" id="reviewBallotBtn" class="btn-vote">
-            Review &amp; Submit Dual Ballot
+        <button type="button" id="reviewBallotBtn" class="civic-btn civic-btn-primary">
+            Review &amp; Submit Ballot
         </button>
     </div>
 </form>
@@ -142,63 +167,89 @@
 <!-- Confirmation Modal -->
 <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
     <div class="modal-box">
-        <h2 id="confirmModalTitle" style="margin:0 0 0.5rem; color:#0f5132;">Confirm Your Dual Ballot</h2>
-        <p style="margin:0 0 1rem; color:#4f5f56; font-size:0.93rem;">
-            Please verify both selections carefully. Once cast, your ballot cannot be modified or re-submitted.
+        <span class="civic-badge badge-tie">Final Verification</span>
+        <h2 id="confirmModalTitle" style="margin:8px 0 4px; font-size:var(--text-h2);">Confirm Your Dual Ballot</h2>
+        <p style="margin:0 0 var(--space-4); color:var(--color-slate-500); font-size:var(--text-small);">
+            Review both selections below. <strong>This cannot be undone</strong> once submitted.
         </p>
 
         <div class="confirm-row confirm-mna">
-            <div style="font-size:0.8rem; font-weight:700; color:#0f5132;">
-                MNA — {{ mna_constituency.code }}
+            <div>
+                <div style="font-size:var(--text-caption); font-weight:700; color:var(--color-primary);">
+                    MNA &middot; {{ mna_constituency.code }}
+                </div>
+                <div id="confirmMnaName" style="font-weight:700; font-size:1.05rem; margin-top:2px;"></div>
+                <div id="confirmMnaParty" style="font-size:var(--text-small); color:var(--color-slate-500);"></div>
             </div>
-            <div id="confirmMnaName" style="font-weight:700; font-size:1.05rem; margin-top:0.2rem;"></div>
-            <div id="confirmMnaParty" style="font-size:0.88rem; color:#365544;"></div>
+            <span class="civic-badge badge-mna">MNA</span>
         </div>
 
         <div class="confirm-row confirm-mpa">
-            <div style="font-size:0.8rem; font-weight:700; color:#334155;">
-                MPA — {{ mpa_constituency.code }}
+            <div>
+                <div style="font-size:var(--text-caption); font-weight:700; color:var(--color-slate-500);">
+                    MPA &middot; {{ mpa_constituency.code }}
+                </div>
+                <div id="confirmMpaName" style="font-weight:700; font-size:1.05rem; margin-top:2px;"></div>
+                <div id="confirmMpaParty" style="font-size:var(--text-small); color:var(--color-slate-500);"></div>
             </div>
-            <div id="confirmMpaName" style="font-weight:700; font-size:1.05rem; margin-top:0.2rem;"></div>
-            <div id="confirmMpaParty" style="font-size:0.88rem; color:#475569;"></div>
+            <span class="civic-badge badge-mpa">MPA</span>
         </div>
 
-        <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1.25rem;">
-            <button type="button" id="cancelModalBtn" class="btn-outline">Go Back &amp; Edit</button>
-            <button type="button" id="confirmSubmitBtn" class="btn-vote">Confirm &amp; Cast Vote</button>
+        <div style="display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; margin-top:var(--space-6);">
+            <button type="button" id="cancelModalBtn" class="civic-btn civic-btn-secondary">Go Back</button>
+            <button type="button" id="confirmSubmitBtn" class="civic-btn civic-btn-primary">Confirm &amp; Cast Vote</button>
         </div>
     </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'js/countdown.js' %}" defer></script>
 <script>
 (function () {
-    const form = document.getElementById('dualBallotForm');
-    const reviewBtn = document.getElementById('reviewBallotBtn');
-    const errorBox = document.getElementById('ballotValidationError');
-    const modal = document.getElementById('confirmModal');
-    const cancelBtn = document.getElementById('cancelModalBtn');
-    const confirmSubmitBtn = document.getElementById('confirmSubmitBtn');
+    var form = document.getElementById('dualBallotForm');
+    var reviewBtn = document.getElementById('reviewBallotBtn');
+    var errorBox = document.getElementById('ballotValidationError');
+    var modal = document.getElementById('confirmModal');
+    var cancelBtn = document.getElementById('cancelModalBtn');
+    var confirmSubmitBtn = document.getElementById('confirmSubmitBtn');
+    var countEl = document.getElementById('selectionCount');
+    var pillMna = document.getElementById('pillMna');
+    var pillMpa = document.getElementById('pillMpa');
 
-    // Highlight selected candidate cards
+    function syncProgress() {
+        var mna = form.querySelector('input[name="mna_candidate"]:checked');
+        var mpa = form.querySelector('input[name="mpa_candidate"]:checked');
+        var count = (mna ? 1 : 0) + (mpa ? 1 : 0);
+        if (countEl) countEl.textContent = String(count);
+        if (pillMna) {
+            pillMna.textContent = mna ? ('MNA: ' + mna.dataset.name) : 'MNA: Pending';
+            pillMna.classList.toggle('is-done', Boolean(mna));
+        }
+        if (pillMpa) {
+            pillMpa.textContent = mpa ? ('MPA: ' + mpa.dataset.name) : 'MPA: Pending';
+            pillMpa.classList.toggle('is-done', Boolean(mpa));
+        }
+    }
+
     document.querySelectorAll('.candidate-card input[type="radio"]').forEach(function (radio) {
         radio.addEventListener('change', function () {
-            const group = radio.closest('.candidate-card').dataset.group;
+            var group = radio.closest('.candidate-card').dataset.group;
             document.querySelectorAll('.candidate-card[data-group="' + group + '"]').forEach(function (card) {
                 card.classList.remove('selected');
             });
             radio.closest('.candidate-card').classList.add('selected');
             errorBox.style.display = 'none';
+            syncProgress();
         });
     });
 
     reviewBtn.addEventListener('click', function () {
-        const mnaSelected = form.querySelector('input[name="mna_candidate"]:checked');
-        const mpaSelected = form.querySelector('input[name="mpa_candidate"]:checked');
+        var mnaSelected = form.querySelector('input[name="mna_candidate"]:checked');
+        var mpaSelected = form.querySelector('input[name="mpa_candidate"]:checked');
 
         if (!mnaSelected || !mpaSelected) {
-            errorBox.textContent = 'Please select both one MNA candidate (Green) and one MPA candidate (White) before submitting.';
+            errorBox.textContent = 'Please select both an MNA candidate (Green) and an MPA candidate (White) before submitting.';
             errorBox.style.display = 'block';
             return;
         }
@@ -208,6 +259,7 @@
         document.getElementById('confirmMpaName').textContent = mpaSelected.dataset.name;
         document.getElementById('confirmMpaParty').textContent = mpaSelected.dataset.party;
         modal.classList.add('open');
+        confirmSubmitBtn.focus();
     });
 
     cancelBtn.addEventListener('click', function () {
@@ -216,31 +268,22 @@
 
     confirmSubmitBtn.addEventListener('click', function () {
         confirmSubmitBtn.disabled = true;
-        confirmSubmitBtn.textContent = 'Submitting...';
+        confirmSubmitBtn.textContent = 'Recording Ballot...';
         form.submit();
     });
 
-    // Countdown timer synchronized to server end_time
-    const container = document.getElementById('countdown-container');
-    const timerSpan = document.getElementById('countdown-timer');
-    if (container && timerSpan && !window.__countdownManaged) {
-        const endTime = new Date(container.dataset.endTime).getTime();
-        function updateTimer() {
-            const diff = endTime - Date.now();
-            if (diff <= 0) {
-                timerSpan.textContent = '00:00:00';
-                clearInterval(interval);
-                window.location.reload();
-                return;
+    // Urgency highlight when < 10 minutes remain
+    var cdContainer = document.getElementById('countdown-container');
+    if (cdContainer) {
+        var endTs = new Date(cdContainer.dataset.endTime).getTime();
+        var checkUrgency = function () {
+            var left = endTs - Date.now();
+            if (left > 0 && left <= 10 * 60 * 1000) {
+                cdContainer.classList.add('is-urgent');
             }
-            const totalSeconds = Math.floor(diff / 1000);
-            const hrs = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
-            const mins = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
-            const secs = String(totalSeconds % 60).padStart(2, '0');
-            timerSpan.textContent = hrs + ':' + mins + ':' + secs;
-        }
-        updateTimer();
-        const interval = setInterval(updateTimer, 1000);
+        };
+        checkUrgency();
+        setInterval(checkUrgency, 15000);
     }
 })();
 </script>

@@ -5,25 +5,43 @@
 {% block content %}
 {% include 'voting/_voting_styles.html' %}
 
-<div class="status-card">
-    <span class="seat-badge seat-badge-mpa">Election Window Status</span>
-    <h1 style="margin:0.75rem 0 0.4rem; color:#1e293b;">Voting Is Currently Closed</h1>
-    <p style="color:#4f5f56; line-height:1.5;">
+<section class="civic-card status-card">
+    <span class="civic-badge {% if is_before_start %}badge-upcoming{% else %}badge-closed{% endif %}">
+        {% if is_before_start %}Upcoming Window{% else %}Voting Closed{% endif %}
+    </span>
+    <h1 style="margin:10px 0 6px; font-size:var(--text-h1);">Voting Is Currently Closed</h1>
+    <p style="color:var(--color-slate-500); line-height:1.55;">
         {{ reason }}
     </p>
 
     {% if config %}
-        <div style="background:#f8fafc; border:1px solid #dbe3ec; border-radius:8px; padding:1rem; margin:1rem 0; font-size:0.93rem;">
-            <div><strong>Election:</strong> {{ config.title }}</div>
-            <div><strong>Start Time:</strong> {{ config.start_time|date:"M d, Y h:i A" }}</div>
-            <div><strong>End Time:</strong> {{ config.end_time|date:"M d, Y h:i A" }}</div>
-            <div><strong>Status:</strong>
-                {% if is_before_start %}Scheduled (Not Started Yet)
-                {% elif is_after_end %}Closed (Voting Ended)
-                {% elif not config.is_active %}Paused by Election Commission
-                {% else %}Closed{% endif %}
-            </div>
+        <div class="civic-table-wrap" style="margin:var(--space-4) 0;">
+            <table class="civic-table">
+                <tbody>
+                    <tr>
+                        <td style="color:var(--color-slate-500);">Election</td>
+                        <td style="font-weight:700; text-align:right;">{{ config.title }}</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--color-slate-500);">Start Time</td>
+                        <td style="text-align:right;" class="tabular">{{ config.start_time|date:"M d, Y h:i A" }}</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--color-slate-500);">End Time</td>
+                        <td style="text-align:right;" class="tabular">{{ config.end_time|date:"M d, Y h:i A" }}</td>
+                    </tr>
+                    <tr>
+                        <td style="color:var(--color-slate-500);">Status</td>
+                        <td style="font-weight:700; text-align:right;">
+                            {% if is_before_start %}Scheduled (Not Started Yet)
+                            {% elif is_after_end %}Closed (Voting Ended)
+                            {% elif not config.is_active %}Paused by Election Commission
+                            {% else %}Closed{% endif %}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     {% endif %}
-</div>
+</section>
 {% endblock %}

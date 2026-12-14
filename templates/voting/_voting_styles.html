@@ -1,120 +1,120 @@
 <style>
-    .election-banner {
+    .voting-header-card {
         display: flex;
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 1rem;
-        background: #ffffff;
-        border: 1px solid #d5e2db;
-        border-radius: 12px;
-        padding: 1.15rem 1.5rem;
-        margin-bottom: 1.5rem;
-        box-shadow: 0 4px 14px rgba(15, 81, 50, 0.06);
-    }
-    .countdown-pill {
-        background: #0f5132;
-        color: #ffffff;
-        padding: 0.55rem 1rem;
-        border-radius: 999px;
-        font-weight: 700;
-        font-family: monospace;
-        font-size: 1rem;
+        gap: var(--space-4);
+        margin-bottom: var(--space-6);
     }
     .ballot-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-        gap: 1.5rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-6);
         align-items: start;
     }
     .ballot-panel {
         border-radius: 14px;
-        padding: 1.5rem;
-        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.06);
+        padding: var(--space-6);
+        box-shadow: var(--shadow-soft);
     }
     .ballot-mna {
-        background: linear-gradient(180deg, #e8f5ee 0%, #f5fbf7 100%);
-        border: 2px solid #198754;
+        background: linear-gradient(180deg, var(--color-primary-tint) 0%, var(--color-surface) 100%);
+        border: 2px solid var(--color-primary);
     }
     .ballot-mpa {
-        background: #ffffff;
-        border: 2px solid #cbd5e1;
+        background: var(--color-mpa-bg);
+        border: 2px solid var(--color-mpa-border);
     }
     .ballot-header {
         display: flex;
         justify-content: space-between;
-        align-items: center;
-        gap: 0.75rem;
-        padding-bottom: 0.9rem;
-        margin-bottom: 1rem;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-    }
-    .seat-badge {
-        display: inline-block;
-        padding: 0.25rem 0.7rem;
-        border-radius: 999px;
-        font-size: 0.78rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-    }
-    .seat-badge-mna {
-        background: #0f5132;
-        color: #ffffff;
-    }
-    .seat-badge-mpa {
-        background: #f1f5f9;
-        color: #1e293b;
-        border: 1px solid #94a3b8;
+        align-items: flex-start;
+        gap: var(--space-3);
+        padding-bottom: var(--space-4);
+        margin-bottom: var(--space-4);
+        border-bottom: 1px solid var(--color-border);
     }
     .candidate-list {
         display: flex;
         flex-direction: column;
-        gap: 0.75rem;
+        gap: var(--space-3);
     }
     .candidate-card {
+        position: relative;
         display: flex;
         align-items: center;
-        gap: 0.9rem;
-        padding: 0.9rem 1rem;
-        background: #ffffff;
-        border: 2px solid #d7e2dc;
-        border-radius: 10px;
+        gap: var(--space-3);
+        min-height: 76px;
+        padding: var(--space-3) var(--space-4);
+        background: var(--color-surface);
+        border: 2px solid var(--color-border);
+        border-radius: var(--radius-card);
         cursor: pointer;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease, background-color 0.15s ease;
     }
     .ballot-mpa .candidate-card {
-        background: #f8fafc;
-        border-color: #dbe3ec;
+        background: var(--color-mpa-surface);
     }
     .candidate-card:hover {
-        border-color: #198754;
+        border-color: var(--color-primary);
         transform: translateY(-1px);
     }
     .candidate-card.selected {
-        border-color: #0f5132;
-        box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.18);
-        background: #f0fdf4;
+        border-color: var(--color-primary);
+        background: var(--color-primary-tint);
+        box-shadow: 0 0 0 3px rgba(11, 107, 58, 0.18);
     }
+    /* Visually hidden native radio, styled check ring */
     .candidate-card input[type="radio"] {
-        width: 1.15rem;
-        height: 1.15rem;
-        accent-color: #0f5132;
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+    }
+    .radio-ring {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 2px solid var(--color-slate-500);
+        background: var(--color-surface);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         flex-shrink: 0;
+        color: #FFFFFF;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .radio-ring svg {
+        opacity: 0;
+        transform: scale(0.6);
+        transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .candidate-card.selected .radio-ring {
+        border-color: var(--color-primary);
+        background: var(--color-primary);
+    }
+    .candidate-card.selected .radio-ring svg {
+        opacity: 1;
+        transform: scale(1);
+    }
+    .candidate-card input[type="radio"]:focus-visible + .radio-ring {
+        box-shadow: var(--focus-ring);
     }
     .avatar-box {
         width: 48px;
         height: 48px;
         border-radius: 50%;
-        background: #d1e7dd;
-        color: #0f5132;
+        background: var(--color-primary-tint);
+        color: var(--color-primary);
         display: flex;
         align-items: center;
         justify-content: center;
         font-weight: 700;
-        font-size: 1rem;
+        font-size: 0.95rem;
         overflow: hidden;
         flex-shrink: 0;
+        border: 1px solid var(--color-border);
     }
     .avatar-box img {
         width: 100%;
@@ -127,137 +127,140 @@
     }
     .candidate-name {
         font-weight: 700;
-        font-size: 1.02rem;
-        color: #14241b;
+        font-size: 1rem;
+        color: var(--color-ink);
     }
     .candidate-party {
-        font-size: 0.88rem;
-        color: #4f5f56;
-        margin-top: 0.15rem;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: var(--text-small);
+        color: var(--color-slate-500);
+        margin-top: 2px;
     }
     .party-symbol {
-        width: 36px;
-        height: 36px;
+        width: 40px;
+        height: 40px;
         object-fit: contain;
-        border-radius: 6px;
-        border: 1px solid #e2e8f0;
-        background: #fff;
-        padding: 2px;
+        border-radius: 8px;
+        border: 1px solid var(--color-border);
+        background: #FFFFFF;
+        padding: 3px;
         flex-shrink: 0;
     }
-    .submit-bar {
-        margin-top: 1.75rem;
-        padding: 1.25rem 1.5rem;
-        background: #ffffff;
-        border: 1px solid #d5e2db;
-        border-radius: 12px;
+    .sticky-ballot-bar {
+        position: sticky;
+        bottom: var(--space-4);
+        z-index: 30;
+        margin-top: var(--space-6);
+        padding: var(--space-4) var(--space-6);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-elevated);
         display: flex;
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 1rem;
+        gap: var(--space-4);
     }
-    .btn-vote {
-        background: #0f5132;
-        color: #ffffff;
-        border: none;
-        border-radius: 8px;
-        padding: 0.85rem 1.6rem;
-        font-size: 1.02rem;
+    .selection-progress {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+    }
+    .selection-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: var(--radius-pill);
+        font-size: var(--text-caption);
         font-weight: 700;
-        cursor: pointer;
+        background: var(--color-surface-muted);
+        color: var(--color-slate-500);
+        border: 1px solid var(--color-border);
     }
-    .btn-vote:hover {
-        background: #0b3d25;
-    }
-    .btn-outline {
-        background: #ffffff;
-        color: #0f5132;
-        border: 1px solid #0f5132;
-        border-radius: 8px;
-        padding: 0.75rem 1.25rem;
-        font-size: 0.95rem;
-        font-weight: 600;
-        cursor: pointer;
-        text-decoration: none;
-        display: inline-block;
-    }
-    .inline-error {
-        display: none;
-        background: #f8d7da;
-        color: #842029;
-        border: 1px solid #f1aeb5;
-        border-radius: 8px;
-        padding: 0.75rem 1rem;
-        margin-top: 1rem;
-        font-weight: 600;
+    .selection-pill.is-done {
+        background: var(--color-primary-tint);
+        color: var(--color-primary);
+        border-color: rgba(11, 107, 58, 0.3);
     }
     .modal-backdrop {
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(15, 23, 42, 0.6);
+        background: rgba(11, 18, 16, 0.65);
+        backdrop-filter: blur(3px);
         z-index: 1000;
         align-items: center;
         justify-content: center;
-        padding: 1rem;
+        padding: var(--space-4);
     }
     .modal-backdrop.open {
         display: flex;
     }
     .modal-box {
-        background: #ffffff;
-        border-radius: 14px;
-        max-width: 520px;
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: 16px;
+        max-width: 540px;
         width: 100%;
-        padding: 1.75rem;
-        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+        padding: var(--space-6);
+        box-shadow: var(--shadow-elevated);
     }
     .confirm-row {
-        padding: 0.85rem 1rem;
-        border-radius: 10px;
-        margin-bottom: 0.85rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-control);
+        margin-bottom: var(--space-3);
     }
     .confirm-mna {
-        background: #e8f5ee;
-        border: 1px solid #198754;
+        background: var(--color-primary-tint);
+        border: 1px solid var(--color-primary);
     }
     .confirm-mpa {
-        background: #f8fafc;
-        border: 1px solid #cbd5e1;
+        background: var(--color-mpa-surface);
+        border: 1px solid var(--color-mpa-border);
     }
     .status-card {
-        max-width: 620px;
-        margin: 2rem auto;
-        background: #ffffff;
-        border: 1px solid #d5e2db;
-        border-radius: 14px;
-        padding: 2rem;
-        box-shadow: 0 8px 24px rgba(15, 81, 50, 0.08);
+        max-width: 660px;
+        margin: var(--space-4) auto;
+    }
+    .gold-seal {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #E0B93A, #C9A227);
+        color: #FFFFFF;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 6px 18px rgba(201, 162, 39, 0.35);
     }
     .receipt-code-box {
-        background: #f0fdf4;
-        border: 2px dashed #198754;
-        border-radius: 10px;
-        padding: 1rem;
+        background: var(--color-primary-tint);
+        border: 2px dashed var(--color-primary);
+        border-radius: var(--radius-card);
+        padding: var(--space-4);
         text-align: center;
-        margin: 1.25rem 0;
+        margin: var(--space-4) 0;
     }
     .receipt-code-value {
-        font-family: monospace;
-        font-size: 1.75rem;
+        font-family: var(--font-mono);
+        font-size: clamp(1.35rem, 3vw, 1.85rem);
         font-weight: 800;
-        color: #0f5132;
+        color: var(--color-primary);
         letter-spacing: 0.08em;
     }
-    .alert {
-        padding: 0.8rem 1rem;
-        border-radius: 8px;
-        margin-bottom: 1rem;
-        border: 1px solid transparent;
+    @media (max-width: 860px) {
+        .ballot-grid {
+            grid-template-columns: 1fr;
+        }
     }
-    .alert-success { background: #d1e7dd; color: #0f5132; border-color: #a3cfbb; }
-    .alert-info { background: #cff4fc; color: #055160; border-color: #9eeaf9; }
-    .alert-warning { background: #fff3cd; color: #664d03; border-color: #ffe69c; }
-    .alert-error, .alert-danger { background: #f8d7da; color: #842029; border-color: #f1aeb5; }
 </style>

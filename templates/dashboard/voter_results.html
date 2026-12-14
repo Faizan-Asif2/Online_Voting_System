@@ -5,73 +5,126 @@
 
 {% block content %}
 <style>
-    .voter-results { color: #19352a; }
-    .voter-results h1 { margin: 0 0 .45rem; font-size: clamp(1.65rem, 4vw, 2.2rem); }
-    .results-intro { margin: 0 0 1.25rem; color: #53675d; }
-    .seat-result { margin: 1rem 0; padding: 1.1rem; border: 1px solid #dce7df; border-radius: .65rem; background: #fff; }
-    .seat-result h2 { margin: 0; font-size: 1.25rem; }
-    .seat-code { margin: .35rem 0 1rem; color: #53675d; }
-    .winner-callout { margin: 0 0 1rem; border-left: 4px solid #278454; background: #edf7f0; padding: .75rem .9rem; }
-    .winner-callout.is-tie { border-left-color: #d49b2c; background: #fff8e8; }
-    .candidate-table-wrap { overflow-x: auto; }
-    .candidate-table { width: 100%; border-collapse: collapse; min-width: 480px; }
-    .candidate-table th, .candidate-table td { padding: .65rem .5rem; border-bottom: 1px solid #edf1ee; text-align: left; }
-    .candidate-table th { color: #53675d; font-size: .85rem; }
-    .candidate-table td:nth-child(n+3), .candidate-table th:nth-child(n+3) { text-align: right; }
-    .charts { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(14rem, 1fr); gap: 1rem; margin-top: 1.25rem; }
-    .chart-panel h3 { margin: 0 0 .5rem; font-size: .95rem; }
-    .chart-frame { height: 250px; }
-    .empty-seat { border-left: 4px solid #9aa99f; background: #f3f6f4; padding: .8rem; }
-    @media (max-width: 680px) { .charts { grid-template-columns: 1fr; } .seat-result { padding: .9rem; } }
+    .voter-results-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: var(--space-6);
+    }
+    .seat-result-mna {
+        border-top: 4px solid var(--color-primary);
+    }
+    .seat-result-mpa {
+        border-top: 4px solid var(--color-slate-500);
+    }
+    .charts {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(14rem, 1fr);
+        gap: var(--space-4);
+        margin-top: var(--space-4);
+    }
+    .chart-frame {
+        height: 250px;
+    }
+    @media (max-width: 720px) {
+        .charts {
+            grid-template-columns: 1fr;
+        }
+    }
 </style>
 
-<div class="voter-results">
-    <h1>Your constituency results</h1>
-    <p class="results-intro">These results show only the constituencies assigned to your voter profile.</p>
+<section class="civic-card" style="margin-bottom:var(--space-6);">
+    <span class="civic-badge badge-closed">Official Post-Election Results</span>
+    <h1 style="margin:8px 0 4px; font-size:var(--text-h1);">Your constituency results</h1>
+    <p style="margin:0; color:var(--color-slate-500); font-size:var(--text-small);">
+        These results show only the constituencies assigned to your voter profile.
+    </p>
+</section>
 
+<div class="voter-results-grid">
     {% for seat in seat_results %}
-        <section class="seat-result" aria-labelledby="{{ seat.key }}-heading">
-            <h2 id="{{ seat.key }}-heading">{{ seat.seat_label }}</h2>
+        <section class="civic-card {% if seat.key == 'mna' %}seat-result-mna{% else %}seat-result-mpa{% endif %}" aria-labelledby="{{ seat.key }}-heading">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:var(--space-3);">
+                <div>
+                    <span class="civic-badge {% if seat.key == 'mna' %}badge-mna{% else %}badge-mpa{% endif %}">{{ seat.seat_label }}</span>
+                    <h2 id="{{ seat.key }}-heading" style="margin:8px 0 2px; font-size:var(--text-h2);">
+                        {% if seat.key == 'mna' %}Your MNA Result{% else %}Your MPA Result{% endif %}
+                    </h2>
+                    {% if seat.constituency %}
+                        <p style="margin:0; color:var(--color-slate-500); font-size:var(--text-small);">
+                            {{ seat.constituency.code }} — {{ seat.constituency.name }}
+                        </p>
+                    {% endif %}
+                </div>
+
+                {% if seat.constituency %}
+                    {% if seat.result.is_tie %}
+                        <span class="civic-badge badge-tie">{{ seat.result.winner_label }}</span>
+                    {% elif seat.result.winner %}
+                        <span class="civic-badge badge-winner">
+                            Winner: {{ seat.result.winner.full_name }} ({{ seat.result.winner.party_label }})
+                        </span>
+                    {% endif %}
+                {% endif %}
+            </div>
+
             {% if seat.constituency %}
-                <p class="seat-code">{{ seat.constituency.code }} — {{ seat.constituency.name }}</p>
-                {% if seat.result.is_tie %}
-                    <p class="winner-callout is-tie"><strong>{{ seat.result.winner_label }}</strong></p>
-                {% elif seat.result.winner %}
-                    <p class="winner-callout"><strong>Winner:</strong> {{ seat.result.winner.full_name }} ({{ seat.result.winner.party_label }})</p>
-                {% else %}
-                    <p class="winner-callout">No votes have been recorded in this constituency.</p>
+                {% if not seat.result.winner and not seat.result.is_tie %}
+                    <div class="civic-alert civic-alert-info">No votes have been recorded in this constituency.</div>
                 {% endif %}
 
                 {% if seat.result.candidates %}
-                    <div class="candidate-table-wrap">
-                        <table class="candidate-table">
-                            <thead><tr><th>Candidate</th><th>Party</th><th>Votes</th><th>Vote share</th><th>Rank</th></tr></thead>
+                    <div class="civic-table-wrap">
+                        <table class="civic-table">
+                            <thead>
+                                <tr>
+                                    <th>Candidate</th>
+                                    <th>Party</th>
+                                    <th style="text-align:right;">Votes</th>
+                                    <th style="text-align:right;">Vote share</th>
+                                    <th style="text-align:right;">Rank</th>
+                                </tr>
+                            </thead>
                             <tbody>
                                 {% for row in seat.result.candidates %}
                                     <tr>
-                                        <td>{{ row.candidate.full_name }}</td>
+                                        <td><strong>{{ row.candidate.full_name }}</strong></td>
                                         <td>{{ row.candidate.party_label }}</td>
-                                        <td>{{ row.votes }}</td>
-                                        <td>{{ row.vote_share }}%</td>
-                                        <td>{{ row.rank_label }}</td>
+                                        <td style="text-align:right;" class="tabular">{{ row.votes }}</td>
+                                        <td style="text-align:right;" class="tabular">{{ row.vote_share }}%</td>
+                                        <td style="text-align:right;">
+                                            {% if row.rank_label == '1st' %}
+                                                <span class="civic-badge badge-winner">{{ row.rank_label }}</span>
+                                            {% elif 'Tied' in row.rank_label %}
+                                                <span class="civic-badge badge-tie">{{ row.rank_label }}</span>
+                                            {% else %}
+                                                <span class="tabular">{{ row.rank_label }}</span>
+                                            {% endif %}
+                                        </td>
                                     </tr>
                                 {% endfor %}
                             </tbody>
                         </table>
                     </div>
+
                     <div class="charts">
-                        <div class="chart-panel">
-                            <h3>Candidate votes</h3>
-                            <div class="chart-frame"><canvas id="{{ seat.key }}-votes-chart" role="img" aria-label="Candidate vote counts for {{ seat.constituency.code }}"></canvas></div>
+                        <div class="civic-card" style="padding:var(--space-4); box-shadow:none;">
+                            <h3 style="margin:0 0 8px; font-size:var(--text-small);">Candidate votes</h3>
+                            <div class="chart-frame">
+                                <canvas id="{{ seat.key }}-votes-chart" role="img" aria-label="Candidate vote counts for {{ seat.constituency.code }}"></canvas>
+                            </div>
                         </div>
-                        <div class="chart-panel">
-                            <h3>Vote share</h3>
-                            <div class="chart-frame"><canvas id="{{ seat.key }}-share-chart" role="img" aria-label="Candidate vote share for {{ seat.constituency.code }}"></canvas></div>
+                        <div class="civic-card" style="padding:var(--space-4); box-shadow:none;">
+                            <h3 style="margin:0 0 8px; font-size:var(--text-small);">Vote share</h3>
+                            <div class="chart-frame">
+                                <canvas id="{{ seat.key }}-share-chart" role="img" aria-label="Candidate vote share for {{ seat.constituency.code }}"></canvas>
+                            </div>
                         </div>
                     </div>
                 {% endif %}
             {% else %}
-                <p class="empty-seat">No {{ seat.seat_label }} constituency is assigned to your profile.</p>
+                <div class="civic-alert civic-alert-warning">
+                    No {{ seat.seat_label }} constituency is assigned to your profile.
+                </div>
             {% endif %}
         </section>
     {% endfor %}

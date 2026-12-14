@@ -3,7 +3,9 @@ from functools import wraps
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
 from django.shortcuts import redirect, render
+from django.template.exceptions import TemplateDoesNotExist
 from django.urls import NoReverseMatch, reverse
+from django.utils import timezone
 
 from core.models import ElectionConfig
 
@@ -16,14 +18,33 @@ def safe_reverse(viewname, fallback='/'):
         return fallback
 
 
+def _error_page(request, status_code, error_title, error_message):
+    try:
+        return render(
+            request,
+            'errors/error_status.html',
+            {
+                'status_code': status_code,
+                'error_title': error_title,
+                'error_message': error_message,
+            },
+            status=status_code,
+        )
+    except TemplateDoesNotExist:
+        return HttpResponseForbidden(error_message)
+
+
 def voter_required(view_func):
     """Fallback decorator allowing authenticated non-staff voters only."""
     @login_required
     @wraps(view_func)
     def _wrapped(request, *args, **kwargs):
         if request.user.is_staff or request.user.is_superuser:
-            return HttpResponseForbidden(
-                'Administrative accounts cannot access the voter ballot portal.'
+            return _error_page(
+                request,
+                403,
+                'Voter Portal Only',
+                'Administrative accounts cannot access the voter ballot portal.',
             )
         return view_func(request, *args, **kwargs)
 
@@ -36,7 +57,12 @@ def admin_required(view_func):
     @wraps(view_func)
     def _wrapped(request, *args, **kwargs):
         if not (request.user.is_staff or request.user.is_superuser):
-            return HttpResponseForbidden('Administrator privileges are required.')
+            return _error_page(
+                request,
+                403,
+                'Administrator Access Required',
+                'Administrator privileges are required.',
+            )
         return view_func(request, *args, **kwargs)
 
     return _wrapped
@@ -86,9 +112,22 @@ def results_open_required(view_func):
     def _wrapped(request, *args, **kwargs):
         config = ElectionConfig.get_current()
         if config is None or not config.is_after_end():
-            return HttpResponseForbidden(
-                'Election results remain confidential until voting closes.'
-            )
+            countdown_active = bool(config and config.end_time > timezone.now())
+            try:
+                return render(
+                    request,
+                    'dashboard/results_locked.html',
+                    {
+                        'config': config,
+                        'countdown_active': countdown_active,
+                        'countdown_end_time': config.end_time.isoformat() if config else '',
+                    },
+                    status=403,
+                )
+            except TemplateDoesNotExist:
+                return HttpResponseForbidden(
+                    'Election results remain confidential until voting closes.'
+                )
         return view_func(request, *args, **kwargs)
 
     return _wrapped

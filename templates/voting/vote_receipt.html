@@ -5,80 +5,112 @@
 {% block content %}
 {% include 'voting/_voting_styles.html' %}
 
-<div class="status-card">
-    <span class="seat-badge seat-badge-mna">Official Digital Receipt</span>
-    <h1 style="margin:0.75rem 0 0.4rem; color:#0f5132;">Your Dual Ballot Has Been Recorded</h1>
-    <p style="margin:0; color:#4f5f56;">
-        Thank you, <strong>{{ voter.full_name }}</strong>. Your anonymous MNA and MPA votes have been counted.
-    </p>
+<section class="civic-card status-card">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-4);">
+        <div>
+            <span class="civic-badge badge-winner">Official Digital Receipt</span>
+            <h1 style="margin:10px 0 4px; font-size:var(--text-h1);">Your Dual Ballot Has Been Recorded</h1>
+            <p style="margin:0; color:var(--color-slate-500); font-size:var(--text-small);">
+                Thank you, <strong>{{ voter.full_name }}</strong>. Your anonymous MNA and MPA votes are sealed.
+            </p>
+        </div>
+        <div class="gold-seal" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+        </div>
+    </div>
 
     {% if receipt %}
     <div class="receipt-code-box">
-        <div style="font-size:0.85rem; color:#4f5f56; margin-bottom:0.25rem;">Confirmation Receipt Code</div>
-        <div class="receipt-code-value">{{ receipt.receipt_code }}</div>
-        <div style="font-size:0.85rem; color:#4f5f56; margin-top:0.35rem;">
+        <div style="font-size:var(--text-caption); color:var(--color-slate-500); font-weight:700; text-transform:uppercase;">
+            Confirmation Receipt Code
+        </div>
+        <div style="display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; margin:6px 0;">
+            <span id="receiptCodeText" class="receipt-code-value">{{ receipt.receipt_code }}</span>
+            <button type="button" id="copyReceiptBtn" class="civic-btn civic-btn-secondary no-print" style="min-height:36px; padding:0 12px; font-size:var(--text-caption);">
+                Copy Code
+            </button>
+        </div>
+        <div style="font-size:var(--text-caption); color:var(--color-slate-500);">
             Issued at {{ receipt.issued_at|date:"M d, Y h:i A" }}
         </div>
     </div>
 
-    <table style="width:100%; border-collapse:collapse; margin-bottom:1.25rem;">
-        <tr>
-            <td style="padding:0.5rem 0; color:#4f5f56; border-bottom:1px solid #e7eeea;">MNA Constituency</td>
-            <td style="padding:0.5rem 0; font-weight:700; text-align:right; border-bottom:1px solid #e7eeea;">
-                {{ receipt.mna_constituency.code }} — {{ receipt.mna_constituency.name }}
-            </td>
-        </tr>
-        <tr>
-            <td style="padding:0.5rem 0; color:#4f5f56; border-bottom:1px solid #e7eeea;">MPA Constituency</td>
-            <td style="padding:0.5rem 0; font-weight:700; text-align:right; border-bottom:1px solid #e7eeea;">
-                {{ receipt.mpa_constituency.code }} — {{ receipt.mpa_constituency.name }}
-            </td>
-        </tr>
-    </table>
+    <div class="civic-table-wrap" style="margin-bottom:var(--space-4);">
+        <table class="civic-table">
+            <tbody>
+                <tr>
+                    <td style="color:var(--color-slate-500);">National Assembly (MNA)</td>
+                    <td style="font-weight:700; text-align:right;">
+                        {{ receipt.mna_constituency.code }} — {{ receipt.mna_constituency.name }}
+                    </td>
+                </tr>
+                <tr>
+                    <td style="color:var(--color-slate-500);">Provincial Assembly (MPA)</td>
+                    <td style="font-weight:700; text-align:right;">
+                        {{ receipt.mpa_constituency.code }} — {{ receipt.mpa_constituency.name }}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
     {% else %}
     <div class="receipt-code-box">
-        <div style="font-weight:700; color:#0f5132;">Ballot Recorded</div>
-        <div style="font-size:0.9rem; color:#4f5f56; margin-top:0.25rem;">
+        <div style="font-weight:700; color:var(--color-primary);">Ballot Recorded</div>
+        <div style="font-size:var(--text-small); color:var(--color-slate-500); margin-top:4px;">
             Voted on {{ voter.voted_at|date:"M d, Y h:i A"|default:"Recorded" }}.
         </div>
     </div>
     {% endif %}
 
-    <div style="background:#f8fafc; border:1px solid #dbe3ec; border-radius:8px; padding:0.85rem 1rem; font-size:0.88rem; color:#475569; margin-bottom:1.25rem;">
-        <strong>Ballot Secrecy Notice:</strong> For your privacy, neither this receipt nor your voter record stores which candidates you selected.
+    <div class="civic-alert civic-alert-info">
+        <div>
+            <strong>Ballot Secrecy Notice:</strong> For your privacy, neither this receipt nor your voter profile stores which candidates you selected.
+        </div>
     </div>
 
     {% if receipt %}
-    <div class="no-print" style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.25rem;">
-        <a href="{% url 'download_receipt' %}" class="btn-vote" style="text-decoration:none;">
+    <div class="no-print" style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:var(--space-4);">
+        <a href="{% url 'download_receipt' %}" class="civic-btn civic-btn-primary">
             Download Receipt (.txt)
         </a>
-        <button type="button" onclick="window.print()" class="btn-outline">
+        <button type="button" onclick="window.print()" class="civic-btn civic-btn-secondary">
             Print / Save as PDF
         </button>
     </div>
     {% endif %}
 
-    <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+    <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-top:var(--space-3); border-top:1px solid var(--color-border);">
         {% if results_available %}
-            <a href="{{ results_url }}" class="btn-vote" style="text-decoration:none;">View Constituency Results</a>
+            <a href="{{ results_url }}" class="civic-btn civic-btn-primary">View Constituency Results</a>
         {% elif config %}
-            <span style="color:#4f5f56; font-size:0.9rem;">
+            <span style="color:var(--color-slate-500); font-size:var(--text-small);">
                 Results unlock after voting closes at <strong>{{ config.end_time|date:"M d, Y h:i A" }}</strong>.
             </span>
         {% endif %}
 
         <form method="post" action="{% url 'logout' %}" style="margin-left:auto;">
             {% csrf_token %}
-            <button type="submit" class="btn-outline">Sign Out Securely</button>
+            <button type="submit" class="civic-btn civic-btn-ghost">Sign Out Securely</button>
         </form>
     </div>
-</div>
+</section>
+{% endblock %}
 
-<style>
-@media print {
-    nav, .no-print { display: none !important; }
-    .status-card { box-shadow: none !important; border: 1px solid #000 !important; }
-}
-</style>
+{% block extra_js %}
+<script>
+(function () {
+    var copyBtn = document.getElementById('copyReceiptBtn');
+    var codeEl = document.getElementById('receiptCodeText');
+    if (!copyBtn || !codeEl || !navigator.clipboard) return;
+    copyBtn.addEventListener('click', function () {
+        navigator.clipboard.writeText(codeEl.textContent.trim()).then(function () {
+            copyBtn.textContent = 'Copied!';
+            setTimeout(function () { copyBtn.textContent = 'Copy Code'; }, 2000);
+        });
+    });
+})();
+</script>
 {% endblock %}

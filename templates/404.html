@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block title %}404 Page Not Found — Online Voting System{% endblock %}
+
+{% block content %}
+<section class="civic-card" style="max-width:600px; margin:var(--space-6) auto; text-align:center;">
+    <span class="civic-badge badge-upcoming">HTTP 404</span>
+    <h1 style="margin:12px 0 8px; font-size:var(--text-h1);">Page Not Found</h1>
+    <p style="margin:0 auto var(--space-6); max-width:460px; color:var(--color-slate-500);">
+        The voting or administration URL you requested does not exist.
+    </p>
+    <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:10px;">
+        <a href="{% url 'home' %}" class="civic-btn civic-btn-primary">Return Home</a>
+        <a href="{% url 'login' %}" class="civic-btn civic-btn-secondary">Sign In</a>
+    </div>
+</section>
+{% endblock %}

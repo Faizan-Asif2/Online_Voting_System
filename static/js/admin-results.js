@@ -33,44 +33,61 @@
         });
     });
 
-    const palette = ['#176b45', '#d2a53b', '#456b8a', '#b45e4a', '#6c7c59', '#8a6d91'];
-    Object.entries(data).forEach(([key, assembly]) => {
-        const parties = assembly.parties || [];
-        if (!parties.length || typeof Chart === 'undefined') return;
-        const labels = parties.map((party) => party.name);
-        const colors = labels.map((_, index) => palette[index % palette.length]);
+    const palette = ['#0B6B3A', '#2563EB', '#DC2626', '#F59E0B', '#64748B', '#C9A227'];
+    const instances = [];
 
-        const votesCanvas = document.getElementById(`${key}-party-votes`);
-        if (votesCanvas) {
-            new Chart(votesCanvas, {
-                type: 'bar',
-                data: {
-                    labels,
-                    datasets: [{ label: 'Popular votes', data: parties.map((party) => party.votes), backgroundColor: colors, borderRadius: 4 }],
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
-                },
-            });
-        }
+    function renderCharts() {
+        instances.forEach((chart) => chart.destroy());
+        instances.length = 0;
 
-        const seatsCanvas = document.getElementById(`${key}-party-seats`);
-        if (seatsCanvas) {
-            new Chart(seatsCanvas, {
-                type: 'doughnut',
-                data: {
-                    labels,
-                    datasets: [{ data: parties.map((party) => party.seats), backgroundColor: colors }],
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { position: 'bottom' } },
-                },
-            });
-        }
-    });
+        const styles = getComputedStyle(document.documentElement);
+        const textColor = styles.getPropertyValue('--color-slate-500').trim() || '#64748B';
+        const gridColor = styles.getPropertyValue('--color-border').trim() || '#E2E8F0';
+
+        Object.entries(data).forEach(([key, assembly]) => {
+            const parties = assembly.parties || [];
+            if (!parties.length || typeof Chart === 'undefined') return;
+            const labels = parties.map((party) => party.name);
+            const colors = labels.map((_, index) => palette[index % palette.length]);
+
+            const votesCanvas = document.getElementById(`${key}-party-votes`);
+            if (votesCanvas) {
+                instances.push(new Chart(votesCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [{ label: 'Popular votes', data: parties.map((party) => party.votes), backgroundColor: colors, borderRadius: 6 }],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { color: textColor }, grid: { display: false } },
+                            y: { beginAtZero: true, ticks: { precision: 0, color: textColor }, grid: { color: gridColor } },
+                        },
+                    },
+                }));
+            }
+
+            const seatsCanvas = document.getElementById(`${key}-party-seats`);
+            if (seatsCanvas) {
+                instances.push(new Chart(seatsCanvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels,
+                        datasets: [{ data: parties.map((party) => party.seats), backgroundColor: colors, borderWidth: 0 }],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom', labels: { color: textColor } } },
+                    },
+                }));
+            }
+        });
+    }
+
+    renderCharts();
+    window.addEventListener('themechange', renderCharts);
 })();

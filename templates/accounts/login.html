@@ -6,20 +6,20 @@
 {% include 'accounts/_auth_styles.html' %}
 
 <div class="auth-shell">
-    <div class="panel-card">
-        <div class="step-pills">
-            <div class="step-pill active">1. CNIC &amp; Password</div>
-            <div class="step-pill">2. Email OTP</div>
+    <section class="civic-card">
+        <div class="civic-stepper" aria-label="Authentication steps">
+            <div class="civic-step is-active">1. CNIC &amp; Password</div>
+            <div class="civic-step">2. Email OTP</div>
         </div>
 
-        <h1 class="panel-title">Voter &amp; Admin Sign In</h1>
-        <p class="panel-subtitle">
-            Enter your registered 13-digit CNIC (format <code>XXXXX-XXXXXXX-X</code>) and password.
-            Voters will receive a 6-digit verification code by email.
+        <h1 style="margin:0 0 6px; font-size:var(--text-h1);">Sign In to Vote</h1>
+        <p style="margin:0 0 var(--space-6); color:var(--color-slate-500); font-size:var(--text-small);">
+            Enter your 13-digit CNIC (<code class="mono">XXXXX-XXXXXXX-X</code>) and password.
+            Voters proceed to 6-digit email OTP verification.
         </p>
 
         {% if form.non_field_errors %}
-            <div class="form-errors">
+            <div class="civic-error-box" role="alert">
                 {% for error in form.non_field_errors %}
                     <div>{{ error }}</div>
                 {% endfor %}
@@ -32,49 +32,86 @@
                 <input type="hidden" name="next" value="{{ next }}">
             {% endif %}
 
-            <div class="field-group">
-                <label for="{{ form.cnic.id_for_label }}">{{ form.cnic.label }}</label>
-                {{ form.cnic }}
+            <div class="civic-field">
+                <label class="civic-label" for="{{ form.cnic.id_for_label }}">{{ form.cnic.label }}</label>
+                <input
+                    type="text"
+                    name="{{ form.cnic.html_name }}"
+                    id="{{ form.cnic.id_for_label }}"
+                    value="{{ form.cnic.value|default:'' }}"
+                    placeholder="XXXXX-XXXXXXX-X"
+                    autocomplete="username"
+                    inputmode="numeric"
+                    maxlength="15"
+                    class="civic-input mono {% if form.cnic.errors %}has-error{% endif %}"
+                    {% if form.cnic.errors %}aria-invalid="true"{% endif %}
+                    required
+                >
                 {% if form.cnic.errors %}
-                    <div class="field-errors">
+                    <div class="civic-field-error">
                         {% for error in form.cnic.errors %}{{ error }}{% endfor %}
                     </div>
                 {% endif %}
             </div>
 
-            <div class="field-group">
-                <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
-                {{ form.password }}
+            <div class="civic-field">
+                <label class="civic-label" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+                <div class="password-wrap">
+                    <input
+                        type="password"
+                        name="{{ form.password.html_name }}"
+                        id="{{ form.password.id_for_label }}"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        class="civic-input {% if form.password.errors %}has-error{% endif %}"
+                        {% if form.password.errors %}aria-invalid="true"{% endif %}
+                        required
+                    >
+                    <button type="button" class="password-toggle" id="togglePasswordBtn" aria-label="Show password">Show</button>
+                </div>
                 {% if form.password.errors %}
-                    <div class="field-errors">
+                    <div class="civic-field-error">
                         {% for error in form.password.errors %}{{ error }}{% endfor %}
                     </div>
                 {% endif %}
             </div>
 
-            <button type="submit" class="btn-primary">Continue to Verification</button>
+            <button type="submit" class="civic-btn civic-btn-primary civic-btn-block">
+                Continue to Step 2 (Email OTP)
+            </button>
         </form>
-    </div>
+    </section>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
 (function () {
-    const cnicInput = document.getElementById('id_cnic');
-    if (!cnicInput) return;
+    var cnicInput = document.getElementById('id_cnic');
+    if (cnicInput) {
+        cnicInput.addEventListener('input', function () {
+            var digits = cnicInput.value.replace(/\D/g, '').slice(0, 13);
+            var formatted = digits;
+            if (digits.length > 5) {
+                formatted = digits.slice(0, 5) + '-' + digits.slice(5);
+            }
+            if (digits.length > 12) {
+                formatted = digits.slice(0, 5) + '-' + digits.slice(5, 12) + '-' + digits.slice(12);
+            }
+            cnicInput.value = formatted;
+        });
+    }
 
-    cnicInput.addEventListener('input', function () {
-        const digits = cnicInput.value.replace(/\D/g, '').slice(0, 13);
-        let formatted = digits;
-        if (digits.length > 5) {
-            formatted = digits.slice(0, 5) + '-' + digits.slice(5);
-        }
-        if (digits.length > 12) {
-            formatted = digits.slice(0, 5) + '-' + digits.slice(5, 12) + '-' + digits.slice(12);
-        }
-        cnicInput.value = formatted;
-    });
+    var toggleBtn = document.getElementById('togglePasswordBtn');
+    var passInput = document.getElementById('id_password');
+    if (toggleBtn && passInput) {
+        toggleBtn.addEventListener('click', function () {
+            var hidden = passInput.type === 'password';
+            passInput.type = hidden ? 'text' : 'password';
+            toggleBtn.textContent = hidden ? 'Hide' : 'Show';
+            toggleBtn.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
+        });
+    }
 })();
 </script>
 {% endblock %}

@@ -2,7 +2,7 @@ import secrets
 
 from django.contrib import messages
 from django.db import transaction
-from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
@@ -30,6 +30,19 @@ def _generate_unique_receipt_code():
     raise RuntimeError('Unable to generate unique vote receipt code.')
 
 
+def _render_voting_error(request, status_code, error_title, error_message):
+    return render(
+        request,
+        'errors/error_status.html',
+        {
+            'status_code': status_code,
+            'error_title': error_title,
+            'error_message': error_message,
+        },
+        status=status_code,
+    )
+
+
 @voter_required
 @voting_open_required
 def ballot_view(request):
@@ -41,9 +54,12 @@ def ballot_view(request):
     mna_const = voter.mna_constituency
     mpa_const = voter.mpa_constituency
     if mna_const is None or mpa_const is None:
-        return HttpResponseForbidden(
+        return _render_voting_error(
+            request,
+            403,
+            'Constituency Not Assigned',
             'Your voter profile is missing an assigned MNA or MPA constituency. '
-            'Please contact the Election Commission.'
+            'Please contact the Election Commission.',
         )
 
     config = ElectionConfig.get_current()
@@ -75,15 +91,23 @@ def ballot_view(request):
         raw_mpa_id = request.POST.get('mpa_candidate', '').strip()
 
         if not raw_mna_id or not raw_mpa_id:
-            return HttpResponseBadRequest(
-                'Both an MNA candidate and an MPA candidate must be selected.'
+            return _render_voting_error(
+                request,
+                400,
+                'Incomplete Ballot Selection',
+                'Both an MNA candidate and an MPA candidate must be selected.',
             )
 
         try:
             mna_id = int(raw_mna_id)
             mpa_id = int(raw_mpa_id)
         except ValueError:
-            return HttpResponseBadRequest('Malformed candidate identifier.')
+            return _render_voting_error(
+                request,
+                400,
+                'Invalid Ballot Data',
+                'Malformed candidate identifier.',
+            )
 
         mna_candidate = (
             Candidate.objects.select_related('constituency', 'party').filter(pk=mna_id).first()
@@ -100,14 +124,22 @@ def ballot_view(request):
             or mpa_candidate.constituency_id != mpa_const.pk
             or mpa_candidate.constituency.seat_type != SeatType.MPA
         ):
-            return HttpResponseBadRequest(
-                'Invalid ballot submission: selected candidate does not belong to your constituency.'
+            return _render_voting_error(
+                request,
+                400,
+                'Invalid Constituency Selection',
+                'Invalid ballot submission: selected candidate does not belong to your constituency.',
             )
 
         with transaction.atomic():
             live_config = ElectionConfig.get_current()
             if live_config is None or not live_config.is_voting_open():
-                return HttpResponseForbidden('Voting is no longer open.')
+                return _render_voting_error(
+                    request,
+                    403,
+                    'Voting Window Closed',
+                    'Voting is no longer open.',
+                )
 
             updated = Voter.objects.filter(
                 pk=voter.pk,

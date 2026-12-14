@@ -6,85 +6,161 @@
 {% include 'accounts/_auth_styles.html' %}
 
 <div class="auth-shell">
-    <div class="panel-card">
-        <div class="step-pills">
-            <div class="step-pill done">1. CNIC Verified</div>
-            <div class="step-pill active">2. Email OTP</div>
+    <section class="civic-card">
+        <div class="civic-stepper" aria-label="Authentication steps">
+            <div class="civic-step is-done">1. CNIC Verified</div>
+            <div class="civic-step is-active">2. Email OTP</div>
         </div>
 
-        <h1 class="panel-title">Verify Your Email OTP</h1>
-        <p class="panel-subtitle">
-            Enter the 6-digit verification code sent to <strong>{{ masked_email }}</strong>.
-            The code expires in <strong>{{ otp_expiry_minutes }} minutes</strong>
-            (max {{ otp_max_attempts }} attempts).
+        <h1 style="margin:0 0 6px; font-size:var(--text-h1);">Verify Email OTP</h1>
+        <p style="margin:0 0 var(--space-4); color:var(--color-slate-500); font-size:var(--text-small);">
+            Enter the 6-digit code sent to <strong>{{ masked_email }}</strong>.
+            Expires in <strong>{{ otp_expiry_minutes }} minutes</strong>.
         </p>
 
+        <div class="otp-meta">
+            <span>Attempts used: <strong class="tabular">{{ otp_attempts_used }} / {{ otp_max_attempts }}</strong></span>
+            <span class="civic-badge {% if has_active_otp %}badge-open{% else %}badge-closed{% endif %}">
+                {% if has_active_otp %}Code Active{% else %}Needs New Code{% endif %}
+            </span>
+        </div>
+
         {% if form.non_field_errors %}
-            <div class="form-errors">
+            <div class="civic-error-box" role="alert">
                 {% for error in form.non_field_errors %}
                     <div>{{ error }}</div>
                 {% endfor %}
             </div>
         {% endif %}
 
-        <form method="post" novalidate>
+        <form method="post" id="otpVerifyForm" novalidate>
             {% csrf_token %}
-            <div class="field-group">
-                <label for="{{ form.otp_code.id_for_label }}">{{ form.otp_code.label }}</label>
-                {{ form.otp_code }}
-                {% if form.otp_code.errors %}
-                    <div class="field-errors">
-                        {% for error in form.otp_code.errors %}{{ error }}{% endfor %}
-                    </div>
-                {% endif %}
+            <label class="civic-label" for="otpBox0">{{ form.otp_code.label }}</label>
+
+            <input
+                type="hidden"
+                name="{{ form.otp_code.html_name }}"
+                id="{{ form.otp_code.id_for_label }}"
+                value="{{ form.otp_code.value|default:'' }}"
+            >
+
+            <div class="otp-boxes" id="otpBoxes">
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-box" id="otpBox0" aria-label="OTP digit 1" autocomplete="one-time-code">
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="OTP digit 2">
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="OTP digit 3">
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="OTP digit 4">
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="OTP digit 5">
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="OTP digit 6">
             </div>
 
-            <button type="submit" class="btn-primary">Verify &amp; Enter Voting Portal</button>
+            {% if form.otp_code.errors %}
+                <div class="civic-field-error" style="margin-bottom:var(--space-4);">
+                    {% for error in form.otp_code.errors %}{{ error }}{% endfor %}
+                </div>
+            {% endif %}
+
+            <button type="submit" class="civic-btn civic-btn-primary civic-btn-block">
+                Verify &amp; Enter Voting Portal
+            </button>
         </form>
 
-        <div class="meta-row">
-            <form method="post" action="{% url 'resend_otp' %}">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:var(--space-4); padding-top:var(--space-4); border-top:1px solid var(--color-border);">
+            <form method="post" action="{% url 'resend_otp' %}" style="margin:0;">
                 {% csrf_token %}
                 <button
                     type="submit"
                     id="resendOtpBtn"
-                    class="btn-secondary"
+                    class="civic-btn civic-btn-secondary"
                     {% if cooldown_remaining > 0 %}disabled{% endif %}
                     data-cooldown="{{ cooldown_remaining }}"
                 >
                     {% if cooldown_remaining > 0 %}
-                        Resend OTP (<span id="cooldownText">{{ cooldown_remaining }}</span>s)
+                        Resend in <span id="cooldownText" class="tabular">00:{{ cooldown_remaining|stringformat:"02d" }}</span>
                     {% else %}
                         Resend OTP
                     {% endif %}
                 </button>
             </form>
 
-            <a href="{% url 'login' %}" class="btn-secondary">Back to Login</a>
+            <a href="{% url 'login' %}" class="civic-btn civic-btn-ghost">Back to Login</a>
         </div>
-    </div>
+    </section>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
 (function () {
-    const btn = document.getElementById('resendOtpBtn');
-    if (!btn) return;
-    let remaining = parseInt(btn.dataset.cooldown || '0', 10);
-    if (remaining <= 0) return;
+    var hiddenInput = document.getElementById('id_otp_code');
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('.otp-box'));
 
-    const timer = setInterval(function () {
-        remaining -= 1;
-        if (remaining <= 0) {
-            clearInterval(timer);
-            btn.disabled = false;
-            btn.textContent = 'Resend OTP';
-        } else {
-            const span = document.getElementById('cooldownText');
-            if (span) span.textContent = remaining;
+    function syncHidden() {
+        if (hiddenInput) {
+            hiddenInput.value = boxes.map(function (b) { return b.value; }).join('');
         }
-    }, 1000);
+    }
+
+    if (boxes.length === 6) {
+        if (hiddenInput && hiddenInput.value) {
+            hiddenInput.value.replace(/\D/g, '').slice(0, 6).split('').forEach(function (ch, idx) {
+                boxes[idx].value = ch;
+            });
+        }
+        boxes[0].focus();
+
+        boxes.forEach(function (box, idx) {
+            box.addEventListener('input', function () {
+                var val = box.value.replace(/\D/g, '');
+                if (val.length > 1) {
+                    val.slice(0, 6).split('').forEach(function (ch, offset) {
+                        if (boxes[idx + offset]) boxes[idx + offset].value = ch;
+                    });
+                    var nextIdx = Math.min(idx + val.length, 5);
+                    boxes[nextIdx].focus();
+                } else {
+                    box.value = val;
+                    if (val && idx < 5) boxes[idx + 1].focus();
+                }
+                syncHidden();
+            });
+
+            box.addEventListener('keydown', function (e) {
+                if (e.key === 'Backspace' && !box.value && idx > 0) {
+                    boxes[idx - 1].focus();
+                }
+            });
+
+            box.addEventListener('paste', function (e) {
+                var text = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+                if (text) {
+                    e.preventDefault();
+                    text.split('').forEach(function (ch, i) {
+                        if (boxes[i]) boxes[i].value = ch;
+                    });
+                    boxes[Math.min(text.length, 5)].focus();
+                    syncHidden();
+                }
+            });
+        });
+    }
+
+    var btn = document.getElementById('resendOtpBtn');
+    if (btn) {
+        var remaining = parseInt(btn.dataset.cooldown || '0', 10);
+        if (remaining > 0) {
+            var timer = setInterval(function () {
+                remaining -= 1;
+                if (remaining <= 0) {
+                    clearInterval(timer);
+                    btn.disabled = false;
+                    btn.textContent = 'Resend OTP';
+                } else {
+                    var span = document.getElementById('cooldownText');
+                    if (span) span.textContent = '00:' + String(remaining).padStart(2, '0');
+                }
+            }, 1000);
+        }
+    }
 })();
 </script>
 {% endblock %}

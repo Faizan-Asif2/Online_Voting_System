@@ -5,22 +5,22 @@
 {% block content %}
 {% include 'voting/_voting_styles.html' %}
 
-<div class="status-card">
-    <span class="seat-badge seat-badge-mna">Vote Already Recorded</span>
-    <h1 style="margin:0.75rem 0 0.4rem; color:#0f5132;">You Have Already Voted</h1>
-    <p style="color:#4f5f56; line-height:1.5;">
-        Our records confirm that <strong>{{ voter.full_name }}</strong> (<code>{{ voter.cnic }}</code>)
+<section class="civic-card status-card">
+    <span class="civic-badge badge-open">Vote Recorded</span>
+    <h1 style="margin:10px 0 6px; font-size:var(--text-h1);">You Have Already Voted</h1>
+    <p style="color:var(--color-slate-500); line-height:1.55;">
+        Our records confirm that <strong>{{ voter.full_name }}</strong> (<code class="mono">{{ voter.cnic }}</code>)
         has already cast both MNA and MPA ballots{% if voter.voted_at %} on <strong>{{ voter.voted_at|date:"M d, Y h:i A" }}</strong>{% endif %}.
         Duplicate voting is strictly prohibited.
     </p>
 
-    <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:1.25rem;">
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:var(--space-6);">
         {% if has_receipt %}
-            <a href="{% url 'vote_receipt' %}" class="btn-outline">View Your Receipt</a>
+            <a href="{% url 'vote_receipt' %}" class="civic-btn civic-btn-secondary">View Your Receipt</a>
         {% endif %}
         {% if results_url and config and config.is_after_end %}
-            <a href="{{ results_url }}" class="btn-vote" style="text-decoration:none;">View Election Results</a>
+            <a href="{{ results_url }}" class="civic-btn civic-btn-primary">View Election Results</a>
         {% endif %}
     </div>
-</div>
+</section>
 {% endblock %}

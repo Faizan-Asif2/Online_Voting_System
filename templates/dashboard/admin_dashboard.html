@@ -4,147 +4,161 @@
 {% block title %}Election Turnout — Admin Dashboard{% endblock %}
 
 {% block content %}
-<style>
-    .dashboard-shell { color: #19352a; }
-    .dashboard-header { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
-    .dashboard-header h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.2rem); }
-    .dashboard-header p { margin: .4rem 0 0; color: #53675d; }
-    .status-pill { border: 1px solid #b8d4c4; border-radius: 999px; padding: .4rem .75rem; color: #155b39; background: #edf7f0; font-size: .875rem; white-space: nowrap; }
-    .metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-    .metric-card, .turnout-section { background: #fff; border: 1px solid #dce7df; border-radius: .65rem; padding: 1.1rem; }
-    .metric-card span { display: block; color: #53675d; font-size: .9rem; }
-    .metric-card strong { display: block; margin-top: .35rem; color: #155b39; font-size: 1.8rem; font-variant-numeric: tabular-nums; }
-    .turnout-section { margin-bottom: 1rem; }
-    .turnout-section h2 { margin: 0 0 1rem; font-size: 1.2rem; }
-    .turnout-row { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(10rem, 2fr) auto; align-items: center; gap: .85rem; padding: .75rem 0; border-top: 1px solid #edf1ee; }
-    .turnout-row:first-of-type { border-top: 0; }
-    .constituency-name { font-weight: 650; }
-    .progress-track { height: .65rem; overflow: hidden; border-radius: 999px; background: #e7eee9; }
-    .progress-fill { height: 100%; min-width: 0; border-radius: inherit; background: #278454; }
-    .turnout-count { color: #53675d; font-size: .9rem; text-align: right; white-space: nowrap; }
-    .results-notice { margin: 1rem 0; border-left: 4px solid #d49b2c; background: #fff8e8; padding: .85rem 1rem; color: #604817; }
-    .results-link { display: inline-block; margin-top: .5rem; color: #155b39; font-weight: 700; }
-    .countdown-panel { margin: 0 0 1.25rem; padding: .8rem 1rem; border: 1px solid #b8d4c4; border-radius: .5rem; background: #edf7f0; color: #155b39; }
-    .countdown-panel strong { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
-    .schedule-section { margin: 1.5rem 0; background: #fff; border: 1px solid #dce7df; border-radius: .65rem; padding: 1.1rem; }
-    .schedule-section h2 { margin: 0 0 1rem; font-size: 1.2rem; }
-    .schedule-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    .schedule-field label { display: block; margin-bottom: .35rem; font-weight: 650; }
-    .schedule-field input:not([type=checkbox]), .schedule-field textarea { box-sizing: border-box; width: 100%; border: 1px solid #bccdc1; border-radius: .35rem; padding: .65rem; font: inherit; }
-    .schedule-toggle { display: flex; align-items: center; gap: .55rem; margin: 1rem 0; }
-    .schedule-submit { border: 0; border-radius: .35rem; padding: .7rem 1rem; background: #155b39; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-    .schedule-error { margin: .5rem 0; color: #a12a24; }
-    .schedule-errors { border-left: 4px solid #b23b34; background: #fff0ef; padding: .75rem 1rem; margin-bottom: 1rem; }
-    .audit-link { display: inline-block; margin: 0 0 1rem; color: #155b39; font-weight: 650; }
-    @media (max-width: 640px) {
-        .dashboard-header { align-items: flex-start; flex-direction: column; }
-        .metric-grid { grid-template-columns: 1fr; }
-        .metric-card { padding: .9rem; }
-        .schedule-grid { grid-template-columns: 1fr; }
-        .turnout-row { grid-template-columns: 1fr auto; gap: .5rem .75rem; }
-        .progress-track { grid-column: 1 / -1; grid-row: 2; }
-        .turnout-count { grid-column: 2; grid-row: 1; }
-    }
-</style>
+{% include 'dashboard/_admin_styles.html' %}
 
-<div class="dashboard-shell">
-    <header class="dashboard-header">
-        <div>
-            <h1>Election turnout</h1>
-            <p>Live participation across National and Provincial Assembly constituencies.</p>
-        </div>
-        {% if config %}
-            <span class="status-pill">
-                {% if config.is_voting_open %}Voting open
-                {% elif config.is_after_end %}Voting ended
-                {% elif not config.is_active %}Voting paused
-                {% else %}Scheduled{% endif %}
-            </span>
-        {% else %}
-            <span class="status-pill">Schedule not configured</span>
-        {% endif %}
-    </header>
+<div class="admin-layout">
+    <aside class="admin-sidebar" aria-label="Election Commission navigation">
+        <p class="admin-sidebar-title">Election Commission</p>
+        <nav class="admin-nav-list">
+            <a href="{% url 'admin_dashboard' %}" class="admin-nav-item is-active">Turnout &amp; Schedule</a>
+            <a href="{% url 'admin_results' %}" class="admin-nav-item">Results &amp; Analytics</a>
+            <a href="{% url 'credential_dispatch' %}" class="admin-nav-item">Credential Dispatch</a>
+            <a href="{% url 'audit_log' %}" class="admin-nav-item">Audit Log</a>
+        </nav>
+    </aside>
 
-    <section class="metric-grid" aria-label="Election turnout summary">
-        <article class="metric-card">
-            <span>Registered voters</span>
-            <strong>{{ registered_voters }}</strong>
-        </article>
-        <article class="metric-card">
-            <span>Completed ballots</span>
-            <strong>{{ ballots_cast }}</strong>
-        </article>
-        <article class="metric-card">
-            <span>Overall turnout</span>
-            <strong>{{ turnout_percent }}%</strong>
-        </article>
-    </section>
-
-    {% if countdown_active %}
-        <p class="countdown-panel" id="countdown-container" data-end-time="{{ countdown_end_time }}" role="status" aria-live="off">
-            Time remaining: <strong id="countdown-timer">--:--:--</strong>
-        </p>
-    {% endif %}
-
-    {% if not voting_finished %}
-        <p class="results-notice" role="status">Candidate vote counts remain confidential until voting ends.</p>
-    {% else %}
-        <a class="results-link" href="{% url 'admin_results' %}">View full results</a>
-    {% endif %}
-
-    <section class="schedule-section" aria-labelledby="schedule-heading">
-        <h2 id="schedule-heading">Election schedule</h2>
-        <a class="audit-link" href="{% url 'audit_log' %}">View schedule audit log</a>
-        {% if schedule_form.non_field_errors or schedule_form.errors %}
-            <div class="schedule-errors" role="alert">
-                {% for error in schedule_form.non_field_errors %}<p class="schedule-error">{{ error }}</p>{% endfor %}
+    <div class="admin-content">
+        <section class="civic-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-4);">
+            <div>
+                <h1 style="margin:0; font-size:var(--text-h1);">Election turnout</h1>
+                <p style="margin:4px 0 0; color:var(--color-slate-500); font-size:var(--text-small);">
+                    Live participation across National and Provincial Assembly constituencies.
+                </p>
             </div>
-        {% endif %}
-        <form method="post" action="{% url 'admin_dashboard' %}">
-            {% csrf_token %}
-            <div class="schedule-grid">
-                <div class="schedule-field">
-                    <label for="{{ schedule_form.start_time.id_for_label }}">{{ schedule_form.start_time.label }}</label>
-                    {{ schedule_form.start_time }}
-                    {% for error in schedule_form.start_time.errors %}<p class="schedule-error">{{ error }}</p>{% endfor %}
-                </div>
-                <div class="schedule-field">
-                    <label for="{{ schedule_form.end_time.id_for_label }}">{{ schedule_form.end_time.label }}</label>
-                    {{ schedule_form.end_time }}
-                    {% for error in schedule_form.end_time.errors %}<p class="schedule-error">{{ error }}</p>{% endfor %}
-                </div>
-            </div>
-            <label class="schedule-toggle" for="{{ schedule_form.is_active.id_for_label }}">
-                {{ schedule_form.is_active }} {{ schedule_form.is_active.label }}
-            </label>
-            <div class="schedule-field">
-                <label for="{{ schedule_form.reason.id_for_label }}">Reason for change</label>
-                {{ schedule_form.reason }}
-                {% for error in schedule_form.reason.errors %}<p class="schedule-error">{{ error }}</p>{% endfor %}
-                <small>{{ schedule_form.reason.help_text }}</small>
-            </div>
-            <button class="schedule-submit" type="submit">Save schedule</button>
-        </form>
-    </section>
+            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px;">
+                {% if config %}
+                    {% if config.is_voting_open %}
+                        <span class="civic-badge badge-open">Voting open</span>
+                    {% elif config.is_after_end %}
+                        <span class="civic-badge badge-closed">Voting ended</span>
+                    {% elif not config.is_active %}
+                        <span class="civic-badge badge-tie">Voting paused</span>
+                    {% else %}
+                        <span class="civic-badge badge-upcoming">Scheduled</span>
+                    {% endif %}
+                {% else %}
+                    <span class="civic-badge badge-closed">Schedule not configured</span>
+                {% endif %}
 
-    {% for assembly in constituency_turnout %}
-        <section class="turnout-section" aria-labelledby="turnout-{{ assembly.seat_type }}">
-            <h2 id="turnout-{{ assembly.seat_type }}">{{ assembly.seat_type }} constituency turnout</h2>
-            {% for row in assembly.rows %}
-                <div class="turnout-row">
-                    <span class="constituency-name">{{ row.constituency.code }}</span>
-                    <div class="progress-track" role="progressbar"
-                         aria-label="{{ row.constituency.code }} turnout"
-                         aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ row.turnout_percent }}">
-                        <div class="progress-fill" style="width: {{ row.turnout_percent }}%"></div>
+                {% if countdown_active %}
+                    <div class="civic-countdown" id="countdown-container" data-end-time="{{ countdown_end_time }}" role="status" aria-live="off">
+                        <span>Time remaining:</span>
+                        <strong id="countdown-timer">--:--:--</strong>
                     </div>
-                    <span class="turnout-count">{{ row.voted }} / {{ row.registered }} · {{ row.turnout_percent }}%</span>
-                </div>
-            {% empty %}
-                <p>No constituencies have been configured.</p>
-            {% endfor %}
+                {% endif %}
+            </div>
         </section>
-    {% endfor %}
+
+        <section class="metric-grid" aria-label="Election turnout summary">
+            <article class="civic-stat-card">
+                <span class="civic-stat-label">Registered voters</span>
+                <span class="civic-stat-value"><strong>{{ registered_voters }}</strong></span>
+            </article>
+            <article class="civic-stat-card">
+                <span class="civic-stat-label">Completed ballots</span>
+                <span class="civic-stat-value"><strong>{{ ballots_cast }}</strong></span>
+            </article>
+            <article class="civic-stat-card turnout-ring-card">
+                <div style="flex:1;">
+                    <span class="civic-stat-label">Overall turnout</span>
+                    <span class="civic-stat-value"><strong>{{ turnout_percent }}%</strong></span>
+                </div>
+                <svg width="58" height="58" viewBox="0 0 36 36" aria-hidden="true">
+                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="var(--color-surface-muted)" stroke-width="3.2"/>
+                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="var(--color-primary)" stroke-width="3.2"
+                            stroke-dasharray="{{ turnout_percent }}, 100" stroke-linecap="round"
+                            transform="rotate(-90 18 18)"/>
+                </svg>
+            </article>
+        </section>
+
+        {% if not voting_finished %}
+            <div class="civic-alert civic-alert-warning" role="status">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:2px;" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                <span>Candidate vote counts remain confidential until voting ends.</span>
+            </div>
+        {% else %}
+            <div class="civic-alert civic-alert-success" style="justify-content:space-between; align-items:center;">
+                <span>Voting has closed. Official standings and charts are unlocked.</span>
+                <a class="civic-btn civic-btn-primary" href="{% url 'admin_results' %}">View full results</a>
+            </div>
+        {% endif %}
+
+        {% for assembly in constituency_turnout %}
+            <section class="civic-card" aria-labelledby="turnout-{{ assembly.seat_type }}">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-3);">
+                    <h2 id="turnout-{{ assembly.seat_type }}" style="margin:0; font-size:var(--text-h3);">
+                        {{ assembly.seat_type }} constituency turnout
+                    </h2>
+                    <span class="civic-badge {% if assembly.seat_type == 'MNA' %}badge-mna{% else %}badge-mpa{% endif %}">
+                        {{ assembly.seat_type }}
+                    </span>
+                </div>
+                {% for row in assembly.rows %}
+                    <div class="turnout-row">
+                        <div>
+                            <strong class="constituency-name">{{ row.constituency.code }}</strong>
+                            <div style="font-size:var(--text-caption); color:var(--color-slate-500);">{{ row.constituency.name }}</div>
+                        </div>
+                        <div class="civic-progress-track" role="progressbar"
+                             aria-label="{{ row.constituency.code }} turnout"
+                             aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ row.turnout_percent }}">
+                            <div class="civic-progress-fill" style="width: {{ row.turnout_percent }}%"></div>
+                        </div>
+                        <span class="tabular" style="font-size:var(--text-small); color:var(--color-slate-500); text-align:right; white-space:nowrap;">
+                            {{ row.voted }} / {{ row.registered }} · {{ row.turnout_percent }}%
+                        </span>
+                    </div>
+                {% empty %}
+                    <p style="color:var(--color-slate-500); margin:0;">No constituencies have been configured.</p>
+                {% endfor %}
+            </section>
+        {% endfor %}
+
+        <section class="civic-card" aria-labelledby="schedule-heading">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:var(--space-4);">
+                <h2 id="schedule-heading" style="margin:0; font-size:var(--text-h3);">Election schedule control</h2>
+                <a class="civic-btn civic-btn-secondary" href="{% url 'audit_log' %}">View schedule audit log</a>
+            </div>
+
+            {% if schedule_form.non_field_errors or schedule_form.errors %}
+                <div class="civic-error-box" role="alert">
+                    {% for error in schedule_form.non_field_errors %}<p style="margin:0;">{{ error }}</p>{% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'admin_dashboard' %}">
+                {% csrf_token %}
+                <div class="schedule-grid">
+                    <div class="schedule-field civic-field">
+                        <label for="{{ schedule_form.start_time.id_for_label }}">{{ schedule_form.start_time.label }}</label>
+                        {{ schedule_form.start_time }}
+                        {% for error in schedule_form.start_time.errors %}<p class="civic-field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    <div class="schedule-field civic-field">
+                        <label for="{{ schedule_form.end_time.id_for_label }}">{{ schedule_form.end_time.label }}</label>
+                        {{ schedule_form.end_time }}
+                        {% for error in schedule_form.end_time.errors %}<p class="civic-field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                </div>
+
+                <label style="display:inline-flex; align-items:center; gap:8px; margin-bottom:var(--space-4); font-weight:600; cursor:pointer;" for="{{ schedule_form.is_active.id_for_label }}">
+                    {{ schedule_form.is_active }} {{ schedule_form.is_active.label }}
+                </label>
+
+                <div class="schedule-field civic-field">
+                    <label for="{{ schedule_form.reason.id_for_label }}">Reason for change</label>
+                    {{ schedule_form.reason }}
+                    {% for error in schedule_form.reason.errors %}<p class="civic-field-error">{{ error }}</p>{% endfor %}
+                    <small class="civic-help">{{ schedule_form.reason.help_text }}</small>
+                </div>
+
+                <button class="civic-btn civic-btn-primary" type="submit">Save schedule</button>
+            </form>
+        </section>
+    </div>
 </div>
 {% endblock %}
 

@@ -100,55 +100,7 @@
         {% endif %}
 
         {% block content %}
-            <section class="civic-hero">
-                <div class="civic-hero-content">
-                    <span class="civic-badge badge-winner">Constituency-Based Digital Election Portal</span>
-                    <h1>Your vote. Your constituency. Secured.</h1>
-                    <p>
-                        Participate securely in Pakistan's General Election simulation for both
-                        <strong>National Assembly (MNA)</strong> and <strong>Provincial Assembly (MPA)</strong> seats
-                        with two-step CNIC + Email OTP verification and anonymous ballot secrecy.
-                    </p>
-                    <div style="display:flex; flex-wrap:wrap; gap:12px;">
-                        {% if user.is_authenticated %}
-                            {% if user.is_staff or user.is_superuser %}
-                                <a href="{% url 'admin_dashboard' %}" class="civic-btn civic-btn-secondary">Open Admin Dashboard</a>
-                            {% else %}
-                                <a href="{% url 'ballot' %}" class="civic-btn civic-btn-secondary">Go to Dual Ballot</a>
-                            {% endif %}
-                        {% else %}
-                            <a href="{% url 'login' %}" class="civic-btn civic-btn-secondary">Sign In with CNIC</a>
-                        {% endif %}
-                    </div>
-                </div>
-            </section>
-
-            <section style="margin-top:var(--space-8);" aria-labelledby="how-it-works-heading">
-                <h2 id="how-it-works-heading" style="margin:0 0 var(--space-4); font-size:var(--text-h2);">How Voting Works</h2>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:var(--space-6);">
-                    <article class="civic-card">
-                        <span class="civic-badge badge-mna">Step 1</span>
-                        <h3 style="margin:var(--space-3) 0 var(--space-2);">CNIC &amp; Password</h3>
-                        <p style="margin:0; color:var(--color-slate-500); font-size:var(--text-small);">
-                            Authenticate with your registered 13-digit CNIC and hashed password with brute-force lockout protection.
-                        </p>
-                    </article>
-                    <article class="civic-card">
-                        <span class="civic-badge badge-upcoming">Step 2</span>
-                        <h3 style="margin:var(--space-3) 0 var(--space-2);">6-Digit Email OTP</h3>
-                        <p style="margin:0; color:var(--color-slate-500); font-size:var(--text-small);">
-                            Verify your identity with a time-limited 6-digit OTP valid for 60 seconds and up to 5 attempts.
-                        </p>
-                    </article>
-                    <article class="civic-card">
-                        <span class="civic-badge badge-winner">Step 3</span>
-                        <h3 style="margin:var(--space-3) 0 var(--space-2);">Dual Ballot &amp; Receipt</h3>
-                        <p style="margin:0; color:var(--color-slate-500); font-size:var(--text-small);">
-                            Cast one MNA (Green) and one MPA (White) vote together anonymously and download your receipt.
-                        </p>
-                    </article>
-                </div>
-            </section>
+            {% include 'accounts/_landing_content.html' %}
         {% endblock %}
     </main>
 

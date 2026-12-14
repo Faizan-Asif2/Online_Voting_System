@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Election Results — Admin{% endblock %}
+
+{% block content %}
+<style>
+    .admin-results { color: #19352a; }
+    .results-header { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+    .results-header h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.2rem); }
+    .results-header p { margin: .35rem 0 0; color: #53675d; }
+    .back-link { color: #155b39; font-weight: 650; }
+    .result-tabs { display: flex; gap: .5rem; border-bottom: 1px solid #cfdcd2; margin: 1rem 0; }
+    .result-tab { border: 1px solid #cfdcd2; border-bottom: 0; border-radius: .4rem .4rem 0 0; background: #f2f7f3; padding: .65rem 1rem; color: #284638; font: inherit; font-weight: 650; cursor: pointer; }
+    .result-tab[aria-selected="true"] { background: #155b39; border-color: #155b39; color: #fff; }
+    .result-panel[hidden] { display: none; }
+    .winner-card { margin: 1rem 0; padding: 1.1rem; border-left: 5px solid #278454; border-radius: .45rem; background: #edf7f0; }
+    .winner-card.is-tie { border-color: #d49b2c; background: #fff8e8; }
+    .winner-card h2 { margin: 0 0 .25rem; font-size: 1rem; color: #53675d; }
+    .winner-name { font-size: 1.35rem; font-weight: 750; }
+    .section-card { margin: 1rem 0; padding: 1.1rem; border: 1px solid #dce7df; border-radius: .65rem; background: #fff; }
+    .section-card h2 { margin: 0 0 .85rem; font-size: 1.2rem; }
+    .table-wrap { overflow-x: auto; }
+    .results-table { width: 100%; min-width: 560px; border-collapse: collapse; }
+    .results-table th, .results-table td { padding: .65rem .5rem; border-bottom: 1px solid #edf1ee; text-align: left; vertical-align: top; }
+    .results-table th { color: #53675d; font-size: .85rem; }
+    .results-table td:nth-child(n+2), .results-table th:nth-child(n+2) { text-align: right; }
+    .constituency-block { padding: .9rem 0; border-top: 1px solid #edf1ee; }
+    .constituency-block:first-of-type { border-top: 0; }
+    .constituency-block h3 { margin: 0 0 .4rem; font-size: 1rem; }
+    .constituency-winner { margin: 0 0 .65rem; color: #155b39; font-weight: 700; }
+    .constituency-winner.is-tie { color: #785317; }
+    .constituency-empty { margin: .6rem 0; color: #53675d; }
+    .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .chart-frame { height: 270px; }
+    .chart-frame h3 { margin: 0 0 .5rem; font-size: .95rem; }
+    @media (max-width: 680px) {
+        .results-header { align-items: flex-start; flex-direction: column; }
+        .result-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+        .result-tab { border-bottom: 1px solid #cfdcd2; border-radius: .4rem; }
+        .charts-grid { grid-template-columns: 1fr; }
+        .section-card { padding: .9rem; }
+    }
+</style>
+
+<div class="admin-results">
+    <header class="results-header">
+        <div>
+            <h1>Election results</h1>
+            <p>Official results by assembly, party, and constituency.</p>
+        </div>
+        <a class="back-link" href="{% url 'admin_dashboard' %}">← Back to turnout dashboard</a>
+    </header>
+
+    <div class="result-tabs" role="tablist" aria-label="Assembly results">
+        {% for assembly in assemblies %}
+            <button class="result-tab" type="button" role="tab"
+                    id="tab-{{ assembly.key }}" aria-controls="panel-{{ assembly.key }}"
+                    aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                    tabindex="{% if forloop.first %}0{% else %}-1{% endif %}">
+                {{ assembly.label }}
+            </button>
+        {% endfor %}
+    </div>
+
+    {% for assembly in assemblies %}
+        <section class="result-panel" role="tabpanel" id="panel-{{ assembly.key }}"
+                 aria-labelledby="tab-{{ assembly.key }}" {% if not forloop.first %}hidden{% endif %}>
+            <article class="winner-card {% if not assembly.result.overall_winner %}is-tie{% endif %}">
+                <h2>{{ assembly.label }} overall standings</h2>
+                <div class="winner-name">{{ assembly.result.overall_winner_label }}</div>
+                {% if assembly.result.overall_winner_tied_parties %}
+                    <p>Tied by seats: {{ assembly.result.overall_winner_tied_parties|join:', ' }}</p>
+                {% endif %}
+            </article>
+
+            <section class="section-card" aria-labelledby="{{ assembly.key }}-party-heading">
+                <h2 id="{{ assembly.key }}-party-heading">Party standings</h2>
+                {% if assembly.result.party_standings %}
+                    <div class="table-wrap">
+                        <table class="results-table">
+                            <thead><tr><th>Party</th><th>Seats won</th><th>Popular votes</th><th>Vote share</th></tr></thead>
+                            <tbody>
+                                {% for party in assembly.result.party_standings %}
+                                    <tr><td>{{ party.name }}</td><td>{{ party.seats_won }}</td><td>{{ party.votes }}</td><td>{{ party.vote_share }}%</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="constituency-empty">No candidates have been registered for this assembly.</p>
+                {% endif %}
+            </section>
+
+            <section class="section-card" aria-labelledby="{{ assembly.key }}-constituencies-heading">
+                <h2 id="{{ assembly.key }}-constituencies-heading">Constituency results</h2>
+                {% for constituency_result in assembly.result.constituencies %}
+                    <article class="constituency-block">
+                        <h3>{{ constituency_result.constituency.code }} — {{ constituency_result.constituency.name }}</h3>
+                        {% if constituency_result.is_tie %}
+                            <p class="constituency-winner is-tie">{{ constituency_result.winner_label }}</p>
+                        {% elif constituency_result.winner %}
+                            <p class="constituency-winner">Winner: {{ constituency_result.winner.full_name }} ({{ constituency_result.winner.party_label }})</p>
+                        {% else %}
+                            <p class="constituency-empty">No votes cast; no seat awarded.</p>
+                        {% endif %}
+                        {% if constituency_result.candidates %}
+                            <div class="table-wrap">
+                                <table class="results-table">
+                                    <thead><tr><th>Candidate</th><th>Party</th><th>Votes</th><th>Vote share</th><th>Rank</th></tr></thead>
+                                    <tbody>
+                                        {% for row in constituency_result.candidates %}
+                                            <tr><td>{{ row.candidate.full_name }}</td><td>{{ row.candidate.party_label }}</td><td>{{ row.votes }}</td><td>{{ row.vote_share }}%</td><td>{{ row.rank_label }}</td></tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% endif %}
+                    </article>
+                {% empty %}
+                    <p class="constituency-empty">No constituencies are configured for this assembly.</p>
+                {% endfor %}
+            </section>
+
+            <section class="section-card" aria-labelledby="{{ assembly.key }}-charts-heading">
+                <h2 id="{{ assembly.key }}-charts-heading">Assembly analytics</h2>
+                {% if assembly.result.party_standings %}
+                    <div class="charts-grid">
+                        <div class="chart-frame"><h3>Popular votes by party</h3><canvas id="{{ assembly.key }}-party-votes" role="img" aria-label="{{ assembly.label }} popular votes by party"></canvas></div>
+                        <div class="chart-frame"><h3>Seats won by party</h3><canvas id="{{ assembly.key }}-party-seats" role="img" aria-label="{{ assembly.label }} seats won by party"></canvas></div>
+                    </div>
+                {% else %}
+                    <p class="constituency-empty">Charts will appear when candidates are available.</p>
+                {% endif %}
+            </section>
+        </section>
+    {% endfor %}
+</div>
+{{ chart_data|json_script:'admin-results-data' }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/admin-results.js' %}" defer></script>
+{% endblock %}

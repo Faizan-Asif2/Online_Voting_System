@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Schedule Audit Log — Online Voting System{% endblock %}
+
+{% block content %}
+<style>
+    .audit-shell { color: #19352a; }
+    .audit-shell h1 { margin: 0 0 1rem; font-size: clamp(1.6rem, 4vw, 2.1rem); }
+    .audit-table-wrap { overflow-x: auto; border: 1px solid #dce7df; border-radius: .6rem; background: #fff; }
+    .audit-table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    .audit-table th, .audit-table td { padding: .75rem; border-bottom: 1px solid #edf1ee; text-align: left; vertical-align: top; }
+    .audit-table th { background: #f2f7f3; color: #284638; font-size: .875rem; }
+    .audit-table td { color: #33483d; font-size: .9rem; overflow-wrap: anywhere; }
+    .audit-empty { padding: 1rem; color: #53675d; }
+    .audit-back { display: inline-block; margin: 0 0 1rem; color: #155b39; font-weight: 650; }
+</style>
+<div class="audit-shell">
+    <a class="audit-back" href="{% url 'admin_dashboard' %}">← Back to dashboard</a>
+    <h1>Schedule audit log</h1>
+    <div class="audit-table-wrap">
+        <table class="audit-table">
+            <thead>
+                <tr><th>When</th><th>Administrator</th><th>Action</th><th>Previous values</th><th>New values</th><th>Reason</th></tr>
+            </thead>
+            <tbody>
+                {% for entry in audit_logs %}
+                    <tr>
+                        <td>{{ entry.timestamp|date:'Y-m-d H:i T' }}</td>
+                        <td>{{ entry.admin_user.full_name|default:'Account removed' }}</td>
+                        <td>{{ entry.action }}</td>
+                        <td>{{ entry.old_value|default:'—' }}</td>
+                        <td>{{ entry.new_value }}</td>
+                        <td>{{ entry.reason }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="audit-empty">No schedule changes have been recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

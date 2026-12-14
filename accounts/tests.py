@@ -190,3 +190,19 @@ class AuthenticationFlowTests(TestCase):
         otp_code = self._extract_otp_from_last_email()
         verify_resp = self.client.post(reverse('verify_otp'), {'otp_code': otp_code})
         self.assertRedirects(verify_resp, reverse('ballot'), fetch_redirect_response=False)
+
+    def test_landing_page_hides_logout_button_and_includes_parties_and_search(self):
+        anon_resp = self.client.get(reverse('home'))
+        self.assertEqual(anon_resp.status_code, 200)
+        self.assertNotContains(anon_resp, 'Logout')
+        self.assertContains(anon_resp, 'partySearchInput')
+        for label in ('PML-N', 'PPP', 'PTI', 'JUI-F', 'Jamaat-e-Islami', 'MQM-P', 'TLP'):
+            self.assertContains(anon_resp, label)
+        self.assertNotContains(anon_resp, 'Istehkam-e-Pakistan')
+
+        # Even when logged in, landing page navbar shows portal CTA rather than Logout
+        self.client.force_login(self.voter)
+        auth_resp = self.client.get(reverse('home'))
+        self.assertEqual(auth_resp.status_code, 200)
+        self.assertNotContains(auth_resp, 'Logout')
+        self.assertContains(auth_resp, 'Go to Ballot')

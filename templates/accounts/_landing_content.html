@@ -1,0 +1,1197 @@
+{% load static %}
+<style>
+    .parties-section {
+        margin-top: var(--space-8);
+    }
+    .parties-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-4);
+        margin-bottom: var(--space-4);
+    }
+    .search-box-wrap {
+        position: relative;
+        flex: 1;
+        min-width: 260px;
+        max-width: 560px;
+    }
+    .search-box-wrap svg {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--color-slate-500);
+        pointer-events: none;
+    }
+    .search-box-input {
+        padding-left: 42px;
+        padding-right: 42px;
+    }
+    .search-clear-btn {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 30px;
+        height: 30px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--color-surface-muted);
+        color: var(--color-slate-700);
+        cursor: pointer;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+    }
+    .search-clear-btn.visible {
+        display: inline-flex;
+    }
+    .marquee-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .carousel-row-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .carousel-row-wrap .marquee-viewport {
+        flex: 1;
+        min-width: 0;
+    }
+    .carousel-nav-btn {
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface);
+        color: var(--color-ink);
+        box-shadow: var(--shadow-soft);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+    .carousel-nav-btn:hover {
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+        color: #FFFFFF;
+    }
+    .carousel-nav-btn:active {
+        transform: scale(0.95);
+    }
+
+    /* Interactive Horizontal Marquee Viewport (Auto-scroll + Drag + Arrow Buttons) */
+    .marquee-viewport {
+        position: relative;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: var(--space-2) 0 var(--space-4);
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        cursor: grab;
+        user-select: none;
+    }
+    .marquee-viewport::-webkit-scrollbar {
+        display: none;
+    }
+    .marquee-viewport.is-dragging {
+        cursor: grabbing;
+    }
+    .marquee-track,
+    .candidate-marquee-track {
+        display: flex;
+        gap: var(--space-4);
+        width: max-content;
+    }
+
+    .marquee-viewport.is-filtered {
+        overflow-x: visible;
+        cursor: default;
+        user-select: auto;
+    }
+    .marquee-viewport.is-filtered .marquee-track,
+    .marquee-viewport.is-filtered .candidate-marquee-track {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    }
+
+    .party-flag-card {
+        width: 296px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        text-align: left;
+        background: var(--color-surface);
+        border: 2px solid var(--color-border);
+        border-radius: var(--radius-card);
+        padding: var(--space-4);
+        box-shadow: var(--shadow-soft);
+        cursor: pointer;
+        transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .marquee-viewport.is-filtered .party-flag-card {
+        width: 100%;
+    }
+    .party-flag-card:hover {
+        transform: translateY(-3px);
+        border-color: var(--color-primary);
+        box-shadow: var(--shadow-elevated);
+    }
+    .party-flag-card.is-selected {
+        border-color: var(--color-primary);
+        background: var(--color-primary-tint);
+        box-shadow: 0 0 0 3px rgba(11, 107, 58, 0.22);
+    }
+    .party-flag-frame {
+        position: relative;
+        width: 100%;
+        height: 164px;
+        padding: 10px;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid var(--color-border);
+        background: #FFFFFF;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    [data-theme="dark"] .party-flag-frame {
+        background: var(--color-surface-muted);
+    }
+    .party-flag-frame img {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        display: block;
+        pointer-events: none;
+    }
+    .party-flag-fallback {
+        display: none;
+        width: 100%;
+        height: 100%;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 4px;
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 1.15rem;
+        color: #FFFFFF;
+        text-align: center;
+        padding: 8px;
+        border-radius: 6px;
+    }
+    .party-flag-fallback small {
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 500;
+        opacity: 0.9;
+    }
+    .party-abbr {
+        font-family: var(--font-display);
+        font-size: 1.08rem;
+        font-weight: 800;
+        color: var(--color-ink);
+    }
+    .party-full-name {
+        font-size: var(--text-small);
+        font-weight: 600;
+        color: var(--color-ink);
+        line-height: 1.3;
+    }
+    .party-leader {
+        font-size: var(--text-caption);
+        color: var(--color-slate-500);
+        line-height: 1.4;
+    }
+    .party-special-note {
+        font-size: 0.75rem;
+        padding: 6px 10px;
+        border-radius: 6px;
+        background: var(--color-warning-tint);
+        color: var(--color-warning-ink);
+        line-height: 1.4;
+    }
+    .party-card-foot {
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--color-slate-200);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: var(--text-caption);
+        font-weight: 700;
+        color: var(--color-primary);
+    }
+
+    /* Party Wiki Summary + Founder Portrait + Horizontal Candidate Marquee */
+    .candidate-directory {
+        margin-top: var(--space-6);
+    }
+    .party-spotlight-grid {
+        display: grid;
+        grid-template-columns: 184px minmax(0, 1fr) 210px;
+        gap: var(--space-6);
+        align-items: start;
+        padding-bottom: var(--space-4);
+        border-bottom: 1px solid var(--color-border);
+    }
+    .party-summary-text {
+        margin: var(--space-2) 0 0;
+        font-size: var(--text-small);
+        line-height: 1.55;
+        color: var(--color-slate-700);
+    }
+    .wiki-source-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 8px;
+        font-size: var(--text-caption);
+        font-weight: 700;
+        color: var(--color-primary);
+        text-decoration: none;
+    }
+    .wiki-source-link:hover {
+        text-decoration: underline;
+    }
+    .founder-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: var(--space-3);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-control);
+        background: var(--color-surface-muted);
+    }
+    .founder-photo-wrap {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 2px solid var(--color-primary);
+        background: var(--color-primary-tint);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--color-primary);
+        font-family: var(--font-display);
+        font-weight: 800;
+        font-size: 1.4rem;
+        margin-bottom: 8px;
+    }
+    .founder-photo-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .candidate-motion-card {
+        width: 270px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: var(--space-4);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-control);
+        background: var(--color-surface-muted);
+        transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .marquee-viewport.is-filtered .candidate-motion-card {
+        width: 100%;
+    }
+    .candidate-motion-card:hover {
+        border-color: var(--color-primary);
+        transform: translateY(-2px);
+    }
+    .candidate-initials {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: var(--color-primary-tint);
+        color: var(--color-primary);
+        font-weight: 800;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    @media (max-width: 860px) {
+        .party-spotlight-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<section class="civic-hero">
+    <div class="civic-hero-content">
+        <span class="civic-badge badge-winner">Constituency-Based Digital Election Portal</span>
+        <h1>Your vote. Your constituency. Secured.</h1>
+        <p>
+            Participate securely in Pakistan's General Election simulation for both
+            <strong>National Assembly (MNA)</strong> and <strong>Provincial Assembly (MPA)</strong> seats
+            with two-step CNIC + 60-second Email OTP verification and anonymous ballot secrecy.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:12px;">
+            {% if user.is_authenticated %}
+                {% if user.is_staff or user.is_superuser %}
+                    <a href="{% url 'admin_dashboard' %}" class="civic-btn civic-btn-secondary">Open Admin Dashboard</a>
+                {% else %}
+                    <a href="{% url 'ballot' %}" class="civic-btn civic-btn-secondary">Open Dual Ballot</a>
+                {% endif %}
+            {% else %}
+                <a href="{% url 'login' %}" class="civic-btn civic-btn-secondary">Sign In with CNIC</a>
+            {% endif %}
+            <a href="#parties-directory" class="civic-btn civic-btn-ghost" style="color:#FFFFFF; border-color:rgba(255,255,255,0.35);">
+                Explore Parties &amp; Candidates ↓
+            </a>
+        </div>
+    </div>
+</section>
+
+<section id="parties-directory" class="parties-section" aria-labelledby="parties-heading">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:var(--space-3); margin-bottom:var(--space-4);">
+        <div>
+            <h2 id="parties-heading" style="margin:0 0 4px; font-size:var(--text-h2);">
+                Political Parties, Flags &amp; Constituency Candidates
+            </h2>
+            <p style="margin:0; color:var(--color-slate-500); font-size:var(--text-small);">
+                Click any party flag for its Wikipedia summary, founder portrait, and candidates — or drag / use arrows to browse rapidly.
+            </p>
+        </div>
+        <div class="marquee-controls">
+            <button type="button" id="toggleMarqueeBtn" class="civic-btn civic-btn-secondary" style="min-height:44px;">
+                Pause Motion
+            </button>
+        </div>
+    </div>
+
+    <div class="parties-toolbar">
+        <div class="search-box-wrap">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input
+                type="search"
+                id="partySearchInput"
+                class="civic-input search-box-input"
+                placeholder="Search party (PML-N, PPP, PTI...), leader, candidate, or area..."
+                aria-label="Search political parties, candidates, and constituencies"
+            >
+            <button type="button" id="clearSearchBtn" class="search-clear-btn" aria-label="Clear search">&times;</button>
+        </div>
+    </div>
+
+    <div class="carousel-row-wrap">
+        <button type="button" id="partyPrevBtn" class="carousel-nav-btn" aria-label="Scroll parties left" title="Scroll left">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+
+        <div id="partyMarqueeViewport" class="marquee-viewport">
+            <div id="partyMarqueeTrack" class="marquee-track"></div>
+        </div>
+
+        <button type="button" id="partyNextBtn" class="carousel-nav-btn" aria-label="Scroll parties right" title="Scroll right">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+    </div>
+
+    <div id="partyEmptyState" class="civic-card" style="display:none; text-align:center; padding:var(--space-8);">
+        <p style="margin:0 0 var(--space-3); font-weight:700;">No matching parties, candidates, or areas found.</p>
+        <button type="button" id="resetFiltersBtn" class="civic-btn civic-btn-secondary">Reset Search</button>
+    </div>
+
+    <div id="candidateDirectoryPanel" class="civic-card candidate-directory" style="display:none;" aria-live="polite">
+        <div style="display:flex; justify-content:flex-end; margin-bottom:var(--space-3);">
+            <button type="button" id="closeDirectoryBtn" class="civic-btn civic-btn-ghost" style="min-height:36px; padding:0 12px;">
+                Close Panel &times;
+            </button>
+        </div>
+
+        <div class="party-spotlight-grid">
+            <div id="selectedPartyFlag" class="party-flag-frame" style="width:184px; height:116px; padding:8px;"></div>
+
+            <div>
+                <h3 id="selectedPartyTitle" style="margin:0; font-size:var(--text-h2);"></h3>
+                <p id="selectedPartyLeader" style="margin:4px 0 0; color:var(--color-slate-500); font-size:var(--text-small); font-weight:600;"></p>
+                <p id="selectedPartySummary" class="party-summary-text"></p>
+                <a id="selectedPartyWikiLink" class="wiki-source-link" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">
+                    Read full summary on Wikipedia &#8599;
+                </a>
+                <p id="selectedPartyNote" class="party-special-note" style="display:none; margin:10px 0 0;"></p>
+            </div>
+
+            <aside id="founderCard" class="founder-card" aria-label="Party founder">
+                <div id="founderPhotoWrap" class="founder-photo-wrap"></div>
+                <div id="founderRoleLabel" style="font-size:var(--text-caption); color:var(--color-slate-500); text-transform:uppercase; letter-spacing:0.04em; font-weight:700;">Founder</div>
+                <div id="founderNameLabel" style="font-weight:700; font-size:var(--text-small); margin-top:2px;"></div>
+            </aside>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:var(--space-4); flex-wrap:wrap; gap:8px;">
+            <strong id="candidateCountLabel" style="font-size:var(--text-small); color:var(--color-slate-700);"></strong>
+        </div>
+
+        <div class="carousel-row-wrap" style="margin-top:var(--space-2);">
+            <button type="button" id="candPrevBtn" class="carousel-nav-btn" aria-label="Scroll candidates left" title="Scroll candidates left">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+
+            <div id="candidateMarqueeViewport" class="marquee-viewport">
+                <div id="candidateMarqueeTrack" class="candidate-marquee-track"></div>
+            </div>
+
+            <button type="button" id="candNextBtn" class="carousel-nav-btn" aria-label="Scroll candidates right" title="Scroll candidates right">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+        </div>
+    </div>
+</section>
+
+<section style="margin-top:var(--space-8);" aria-labelledby="how-it-works-heading">
+    <h2 id="how-it-works-heading" style="margin:0 0 var(--space-4); font-size:var(--text-h2);">How Voting Works</h2>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:var(--space-6);">
+        <article class="civic-card">
+            <span class="civic-badge badge-mna">Step 1</span>
+            <h3 style="margin:var(--space-3) 0 var(--space-2);">CNIC &amp; Password</h3>
+            <p style="margin:0; color:var(--color-slate-500); font-size:var(--text-small);">
+                Authenticate with your registered 13-digit CNIC and password with brute-force lockout protection.
+            </p>
+        </article>
+        <article class="civic-card">
+            <span class="civic-badge badge-upcoming">Step 2</span>
+            <h3 style="margin:var(--space-3) 0 var(--space-2);">60-Second Email OTP</h3>
+            <p style="margin:0; color:var(--color-slate-500); font-size:var(--text-small);">
+                Verify your identity with a secure 6-digit email OTP valid for 60 seconds and up to 5 attempts.
+            </p>
+        </article>
+        <article class="civic-card">
+            <span class="civic-badge badge-winner">Step 3</span>
+            <h3 style="margin:var(--space-3) 0 var(--space-2);">Dual Ballot &amp; Receipt</h3>
+            <p style="margin:0; color:var(--color-slate-500); font-size:var(--text-small);">
+                Cast one MNA (Green) and one MPA (White) vote together anonymously and download your receipt.
+            </p>
+        </article>
+    </div>
+</section>
+
+<script>
+window.__ovsHandleFlagError = function (imgEl) {
+    var base = imgEl.getAttribute('data-base');
+    var exts = ['jpg', 'jpeg', 'webp'];
+    var idx = parseInt(imgEl.getAttribute('data-ext-idx') || '0', 10);
+    if (idx < exts.length) {
+        imgEl.setAttribute('data-ext-idx', String(idx + 1));
+        imgEl.src = base + '.' + exts[idx];
+        return;
+    }
+    imgEl.style.display = 'none';
+    var fallback = imgEl.nextElementSibling;
+    if (fallback) fallback.style.display = 'flex';
+};
+
+(function () {
+    var FLAG_BASE = "{% static 'images/parties/' %}";
+
+    var PARTIES = [
+        {
+            id: 'pmln',
+            fileKey: 'pmln',
+            color: '#0B6B3A',
+            abbr: 'PML-N',
+            name: 'Pakistan Muslim League-Nawaz',
+            leader: 'Nawaz Sharif (President)',
+            wikiParty: 'Pakistan_Muslim_League_%E2%80%93_Nawaz',
+            founderName: 'Nawaz Sharif',
+            founderRole: 'Founder & President',
+            wikiFounder: 'Nawaz_Sharif',
+            fallbackSummary: 'Centre-right political party founded by Nawaz Sharif in 1992, with a strong electoral base in Punjab and major cities.',
+            note: '',
+            candidates: [
+                { name: 'Nawaz Sharif', seat: 'MNA', code: 'NA-130', area: 'Lahore-XIV (Old City & Ravi)', city: 'Lahore' },
+                { name: 'Shehbaz Sharif', seat: 'MNA', code: 'NA-123', area: 'Lahore-VII (Kot Lakhpat & Model Town)', city: 'Lahore' },
+                { name: 'Maryam Nawaz', seat: 'MPA', code: 'PP-159', area: 'Lahore-XV (Chung & Raiwind)', city: 'Lahore' },
+                { name: 'Hamza Shehbaz', seat: 'MPA', code: 'PP-147', area: 'Lahore-III (Gulshan-e-Ravi)', city: 'Lahore' },
+                { name: 'Khawaja Saad Rafique', seat: 'MNA', code: 'NA-122', area: 'Lahore-VI (Cantt & Walton)', city: 'Lahore' }
+            ]
+        },
+        {
+            id: 'ppp',
+            fileKey: 'ppp',
+            color: '#B91C1C',
+            abbr: 'PPP',
+            name: 'Pakistan Peoples Party',
+            leader: 'Bilawal Bhutto Zardari · Registered as PPPP under Asif Ali Zardari',
+            wikiParty: 'Pakistan_Peoples_Party',
+            founderName: 'Zulfikar Ali Bhutto',
+            founderRole: 'Founder (1967)',
+            wikiFounder: 'Zulfikar_Ali_Bhutto',
+            fallbackSummary: 'Centre-left political party founded by Zulfikar Ali Bhutto in 1967, with a strong base in Sindh and national representation.',
+            note: '',
+            candidates: [
+                { name: 'Bilawal Bhutto Zardari', seat: 'MNA', code: 'NA-194', area: 'Larkana-I (Ratodero & Naudero)', city: 'Larkana' },
+                { name: 'Murad Ali Shah', seat: 'MPA', code: 'PS-77', area: 'Jamshoro-I (Sehwan & Kotri)', city: 'Jamshoro' },
+                { name: 'Raja Pervaiz Ashraf', seat: 'MNA', code: 'NA-52', area: 'Rawalpindi-I (Gujar Khan)', city: 'Rawalpindi' },
+                { name: 'Syed Naveed Qamar', seat: 'MNA', code: 'NA-221', area: 'Tando Muhammad Khan', city: 'Sindh' },
+                { name: 'Saeed Ghani', seat: 'MPA', code: 'PS-105', area: 'Karachi East-IX (Chanesar Goth)', city: 'Karachi' }
+            ]
+        },
+        {
+            id: 'pti',
+            fileKey: 'pti',
+            color: '#DC2626',
+            abbr: 'PTI',
+            name: 'Pakistan Tehreek-e-Insaf',
+            leader: 'Founder: Imran Khan · Chairman: Gohar Ali Khan (omitted on ECP list)',
+            wikiParty: 'Pakistan_Tehreek-e-Insaf',
+            founderName: 'Imran Khan',
+            founderRole: 'Founder (1996)',
+            wikiFounder: 'Imran_Khan',
+            fallbackSummary: 'Political party founded in 1996 by Imran Khan, campaigning on anti-corruption, rule of law, and welfare state reforms across Pakistan.',
+            note: '',
+            candidates: [
+                { name: 'Barrister Gohar Ali Khan', seat: 'MNA', code: 'NA-10', area: 'Buner (Daggar & Totalai)', city: 'Buner' },
+                { name: 'Omar Ayub Khan', seat: 'MNA', code: 'NA-18', area: 'Haripur (Khanpur & Ghazi)', city: 'Haripur' },
+                { name: 'Ali Amin Gandapur', seat: 'MPA', code: 'PK-113', area: 'D.I. Khan-III (Kulachi)', city: 'D.I. Khan' },
+                { name: 'Yasmin Rashid', seat: 'MNA', code: 'NA-130', area: 'Lahore-XIV (Anarkali & Mozang)', city: 'Lahore' },
+                { name: 'Salman Akram Raja', seat: 'MNA', code: 'NA-128', area: 'Lahore-XII (Gulberg & Garden Town)', city: 'Lahore' }
+            ]
+        },
+        {
+            id: 'juif',
+            fileKey: 'juif',
+            color: '#1F2937',
+            abbr: 'JUI-F',
+            name: 'Jamiat Ulema-e-Islam-Fazl',
+            leader: 'Fazlur Rehman',
+            wikiParty: 'Jamiat_Ulema-e-Islam_%E2%80%93_F',
+            founderName: 'Fazal-ur-Rehman',
+            founderRole: 'Party Leader (Ameer)',
+            wikiFounder: 'Fazal-ur-Rehman',
+            fallbackSummary: 'Religious-political party led by Maulana Fazlur Rehman with significant electoral presence in Khyber Pakhtunkhwa and Balochistan.',
+            note: '',
+            candidates: [
+                { name: 'Maulana Fazlur Rehman', seat: 'MNA', code: 'NA-265', area: 'Pishin (Hurramzai & Barshore)', city: 'Pishin' },
+                { name: 'Maulana Abdul Ghafoor Haideri', seat: 'MNA', code: 'NA-261', area: 'Surab / Kalat / Mastung', city: 'Kalat' },
+                { name: 'Akram Khan Durrani', seat: 'MPA', code: 'PK-100', area: 'Bannu-II (Domel & Kakki)', city: 'Bannu' },
+                { name: 'Rashid Mehmood Soomro', seat: 'MNA', code: 'NA-195', area: 'Larkana-II (Dokri & Bakrani)', city: 'Larkana' }
+            ]
+        },
+        {
+            id: 'ji',
+            fileKey: 'ji',
+            color: '#065F46',
+            abbr: 'JI',
+            name: 'Jamaat-e-Islami',
+            leader: 'Hafiz Naeem ur Rehman (Ameer)',
+            wikiParty: 'Jamaat-e-Islami_Pakistan',
+            founderName: "Abul A'la Maududi",
+            founderRole: 'Founder (1941)',
+            wikiFounder: 'Abul_A%27la_Maududi',
+            fallbackSummary: 'Ideological Islamic movement founded in 1941 by Syed Abul A\'la Maududi, currently led by Ameer Hafiz Naeem ur Rehman.',
+            note: '',
+            candidates: [
+                { name: 'Hafiz Naeem ur Rehman', seat: 'MPA', code: 'PS-129', area: 'Karachi Central-VIII (North Nazimabad)', city: 'Karachi' },
+                { name: 'Liaqat Baloch', seat: 'MNA', code: 'NA-123', area: 'Lahore-VII (Township & Green Town)', city: 'Lahore' },
+                { name: 'Siraj-ul-Haq', seat: 'MNA', code: 'NA-6', area: 'Lower Dir-I (Timergara)', city: 'Lower Dir' },
+                { name: 'Mian Muhammad Aslam', seat: 'MNA', code: 'NA-47', area: 'Islamabad-II (F-Sectors & G-Sectors)', city: 'Islamabad' }
+            ]
+        },
+        {
+            id: 'mqmp',
+            fileKey: 'mqmp',
+            color: '#0F766E',
+            abbr: 'MQM-P',
+            name: 'Muttahida Qaumi Movement-Pakistan',
+            leader: 'Khalid Maqbool Siddiqui',
+            wikiParty: 'Muttahida_Qaumi_Movement_%E2%80%93_Pakistan',
+            founderName: 'Khalid Maqbool Siddiqui',
+            founderRole: 'Convener / Leader',
+            wikiFounder: 'Khalid_Maqbool_Siddiqui',
+            fallbackSummary: 'Urban Sindh political party led by Khalid Maqbool Siddiqui with strong representation in Karachi and Hyderabad.',
+            note: '',
+            candidates: [
+                { name: 'Khalid Maqbool Siddiqui', seat: 'MNA', code: 'NA-248', area: 'Karachi Central-II (Gulberg & Federal B Area)', city: 'Karachi' },
+                { name: 'Farooq Sattar', seat: 'MNA', code: 'NA-244', area: 'Karachi West-I (Orangi Town)', city: 'Karachi' },
+                { name: 'Mustafa Kamal', seat: 'MNA', code: 'NA-242', area: 'Karachi Keamari-I (Baldia Town)', city: 'Karachi' },
+                { name: 'Taha Ahmed Khan', seat: 'MPA', code: 'PS-124', area: 'Karachi Central-III (Liaquatabad)', city: 'Karachi' }
+            ]
+        },
+        {
+            id: 'anp',
+            fileKey: 'anp',
+            color: '#991B1B',
+            abbr: 'ANP',
+            name: 'Awami National Party',
+            leader: 'Aimal Wali Khan',
+            wikiParty: 'Awami_National_Party',
+            founderName: 'Khan Abdul Wali Khan',
+            founderRole: 'Founder (1986)',
+            wikiFounder: 'Abdul_Wali_Khan',
+            fallbackSummary: 'Secular Pashtun nationalist political party founded by Khan Abdul Wali Khan in 1986, currently led by Aimal Wali Khan.',
+            note: '',
+            candidates: [
+                { name: 'Aimal Wali Khan', seat: 'MNA', code: 'NA-25', area: 'Charsadda-II (Tangi & Shabqadar)', city: 'Charsadda' },
+                { name: 'Mian Iftikhar Hussain', seat: 'MPA', code: 'PK-89', area: 'Nowshera-V (Pabbi & Jalozai)', city: 'Nowshera' },
+                { name: 'Ghulam Ahmad Bilour', seat: 'MNA', code: 'NA-32', area: 'Peshawar-V (Inner City & Hashtnagri)', city: 'Peshawar' },
+                { name: 'Sardar Hussain Babak', seat: 'MPA', code: 'PK-26', area: 'Buner-II (Gadezai & Chagharzai)', city: 'Buner' }
+            ]
+        },
+        {
+            id: 'pmlq',
+            fileKey: 'pmlq',
+            color: '#15803D',
+            abbr: 'PML-Q',
+            name: 'Pakistan Muslim League-Quaid',
+            leader: 'Chaudhry Shujaat Hussain',
+            wikiParty: 'Pakistan_Muslim_League_(Q)',
+            founderName: 'Chaudhry Shujaat Hussain',
+            founderRole: 'President / Founder',
+            wikiFounder: 'Chaudhry_Shujaat_Hussain',
+            fallbackSummary: 'Centre-right political party led by Chaudhry Shujaat Hussain, active primarily in central and southern Punjab.',
+            note: '',
+            candidates: [
+                { name: 'Chaudhry Salik Hussain', seat: 'MNA', code: 'NA-64', area: 'Gujrat-III (Jalalpur Jattan)', city: 'Gujrat' },
+                { name: 'Chaudhry Shafay Hussain', seat: 'MPA', code: 'PP-31', area: 'Gujrat-V (Kunjah & Shadiwal)', city: 'Gujrat' },
+                { name: 'Tariq Bashir Cheema', seat: 'MNA', code: 'NA-165', area: 'Bahawalpur-II (Yazman & Hasilpur)', city: 'Bahawalpur' }
+            ]
+        },
+        {
+            id: 'bnp',
+            fileKey: 'bnp',
+            color: '#B45309',
+            abbr: 'BNP-Mengal',
+            name: 'Balochistan National Party',
+            leader: 'Akhtar Mengal',
+            wikiParty: 'Balochistan_National_Party_(Mengal)',
+            founderName: 'Akhtar Mengal',
+            founderRole: 'President / Leader',
+            wikiFounder: 'Akhtar_Mengal',
+            fallbackSummary: 'Regional Baloch nationalist political party led by Sardar Akhtar Mengal advocating provincial autonomy and resource rights.',
+            note: '',
+            candidates: [
+                { name: 'Sardar Akhtar Mengal', seat: 'MNA', code: 'NA-256', area: 'Khuzdar (Wadh & Zehri)', city: 'Khuzdar' },
+                { name: 'Malik Abdul Wali Kakar', seat: 'MPA', code: 'PB-42', area: 'Quetta-V (Sariab & Kuchlak)', city: 'Quetta' },
+                { name: 'Agha Hassan Baloch', seat: 'MNA', code: 'NA-263', area: 'Quetta-II (Satellite Town)', city: 'Quetta' }
+            ]
+        },
+        {
+            id: 'pkmap',
+            fileKey: 'pkmap',
+            color: '#7C2D12',
+            abbr: 'PkMAP',
+            name: 'Pashtunkhwa Milli Awami Party',
+            leader: 'Mahmood Khan Achakzai',
+            wikiParty: 'Pashtunkhwa_Milli_Awami_Party',
+            founderName: 'Mahmood Khan Achakzai',
+            founderRole: 'Founder (1989)',
+            wikiFounder: 'Mahmood_Khan_Achakzai',
+            fallbackSummary: 'Pashtun nationalist and democratic party founded by Mahmood Khan Achakzai in 1989, primarily active in Balochistan and KP.',
+            note: '',
+            candidates: [
+                { name: 'Mahmood Khan Achakzai', seat: 'MNA', code: 'NA-266', area: 'Killa Abdullah / Chaman', city: 'Chaman' },
+                { name: 'Nasrullah Khan Zerey', seat: 'MPA', code: 'PB-40', area: 'Quetta-III (Hanna Urak & Zarghoon)', city: 'Quetta' },
+                { name: 'Usman Kakar Jr.', seat: 'MNA', code: 'NA-251', area: 'Sherani / Zhob / Killa Saifullah', city: 'Zhob' }
+            ]
+        },
+        {
+            id: 'sic',
+            fileKey: 'sic',
+            color: '#0F5132',
+            abbr: 'SIC',
+            name: 'Sunni Ittehad Council',
+            leader: 'Sahibzada Hamid Raza',
+            wikiParty: 'Sunni_Ittehad_Council',
+            founderName: 'Sahibzada Hamid Raza',
+            founderRole: 'Chairman',
+            wikiFounder: 'Hamid_Raza',
+            fallbackSummary: 'Barelvi political alliance founded in 2009 and chaired by Sahibzada Hamid Raza, holding parliamentary representation.',
+            note: '',
+            candidates: [
+                { name: 'Sahibzada Hamid Raza', seat: 'MNA', code: 'NA-104', area: 'Faisalabad-X (Lyallpur & Madina Town)', city: 'Faisalabad' },
+                { name: 'Zartaj Gul', seat: 'MNA', code: 'NA-185', area: 'Dera Ghazi Khan-II (Kot Chutta)', city: 'D.G. Khan' },
+                { name: 'Muhammad Ahmad Chattha', seat: 'MNA', code: 'NA-66', area: 'Wazirabad (Alipur Chatha)', city: 'Wazirabad' }
+            ]
+        },
+        {
+            id: 'itp',
+            fileKey: 'itp',
+            color: '#047857',
+            abbr: 'ITP',
+            name: 'Islami Tehreek Pakistan',
+            leader: 'Syed Sajid Ali Naqvi',
+            wikiParty: 'Islami_Tehreek_Pakistan',
+            founderName: 'Syed Sajid Ali Naqvi',
+            founderRole: 'Founder (2012)',
+            wikiFounder: 'Syed_Sajid_Ali_Naqvi',
+            fallbackSummary: 'Political party founded in 2012 by Syed Sajid Ali Naqvi, active across Punjab, Sindh, and Gilgit-Baltistan.',
+            note: '',
+            candidates: [
+                { name: 'Syed Arif Hussain Kazmi', seat: 'MNA', code: 'NA-56', area: 'Rawalpindi-V (Saddar & Satellite Town)', city: 'Rawalpindi' },
+                { name: 'Allama Shabbir Hassan Maisami', seat: 'MPA', code: 'PP-141', area: 'Lahore-V (Wahdat Colony & Islampura)', city: 'Lahore' },
+                { name: 'Syed Nazir Abbas Taqvi', seat: 'MPA', code: 'PS-101', area: 'Karachi East-V (Gulshan-e-Iqbal)', city: 'Karachi' }
+            ]
+        },
+        {
+            id: 'tlp',
+            fileKey: 'tlp',
+            color: '#14532D',
+            abbr: 'TLP',
+            name: 'Tehreek-e-Labbaik Pakistan',
+            leader: 'Saad Rizvi',
+            wikiParty: 'Tehreek-e-Labbaik_Pakistan',
+            founderName: 'Khadim Hussain Rizvi',
+            founderRole: 'Founder (2015)',
+            wikiFounder: 'Khadim_Hussain_Rizvi',
+            fallbackSummary: 'Religious political party founded in 2015 by Khadim Hussain Rizvi, later led by Saad Rizvi.',
+            candidates: [
+                { name: 'Hafiz Saad Hussain Rizvi', seat: 'MNA', code: 'NA-129', area: 'Lahore-XIII (Sabzazar & Multan Road)', city: 'Lahore' },
+                { name: 'Mufti Qasim Fakhri', seat: 'MPA', code: 'PS-115', area: 'Karachi South-V (Lyari & Kharadar)', city: 'Karachi' },
+                { name: 'Peer Zaheerul Hassan Shah', seat: 'MPA', code: 'PP-161', area: 'Lahore-XVII (Chuhng & Thokar)', city: 'Lahore' }
+            ]
+        }
+    ];
+
+    var track = document.getElementById('partyMarqueeTrack');
+    var viewport = document.getElementById('partyMarqueeViewport');
+    var searchInput = document.getElementById('partySearchInput');
+    var clearBtn = document.getElementById('clearSearchBtn');
+    var toggleMotionBtn = document.getElementById('toggleMarqueeBtn');
+    var partyPrevBtn = document.getElementById('partyPrevBtn');
+    var partyNextBtn = document.getElementById('partyNextBtn');
+    var emptyState = document.getElementById('partyEmptyState');
+    var resetBtn = document.getElementById('resetFiltersBtn');
+
+    var panel = document.getElementById('candidateDirectoryPanel');
+    var closePanelBtn = document.getElementById('closeDirectoryBtn');
+    var selectedFlag = document.getElementById('selectedPartyFlag');
+    var selectedTitle = document.getElementById('selectedPartyTitle');
+    var selectedLeader = document.getElementById('selectedPartyLeader');
+    var selectedSummary = document.getElementById('selectedPartySummary');
+    var selectedWikiLink = document.getElementById('selectedPartyWikiLink');
+    var selectedNote = document.getElementById('selectedPartyNote');
+
+    var founderCard = document.getElementById('founderCard');
+    var founderPhotoWrap = document.getElementById('founderPhotoWrap');
+    var founderRoleLabel = document.getElementById('founderRoleLabel');
+    var founderNameLabel = document.getElementById('founderNameLabel');
+
+    var candidateCountLabel = document.getElementById('candidateCountLabel');
+    var candViewport = document.getElementById('candidateMarqueeViewport');
+    var candTrack = document.getElementById('candidateMarqueeTrack');
+    var candPrevBtn = document.getElementById('candPrevBtn');
+    var candNextBtn = document.getElementById('candNextBtn');
+
+    var selectedPartyId = null;
+    var motionPaused = false;
+    var activeRequestToken = 0;
+    var wikiCache = {};
+
+    function initials(name) {
+        var parts = name.trim().split(/\s+/);
+        return ((parts[0] ? parts[0][0] : '') + (parts[1] ? parts[1][0] : '')).toUpperCase();
+    }
+
+    function escapeHtml(text) {
+        var div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // Reusable interactive auto-scroller supporting drag, arrows, hover pause, and seamless wrap
+    function createInteractiveScroller(vpEl, trackEl, speedPxPerFrame) {
+        var hovering = false;
+        var dragging = false;
+        var wasDragged = false;
+        var startX = 0;
+        var startScroll = 0;
+        var enabled = true;
+        var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function halfWidth() {
+            return trackEl.scrollWidth / 2;
+        }
+
+        function step() {
+            if (enabled && !motionPaused && !hovering && !dragging && !reducedMotion && !vpEl.classList.contains('is-filtered')) {
+                var half = halfWidth();
+                if (half > 0) {
+                    vpEl.scrollLeft += speedPxPerFrame;
+                    if (vpEl.scrollLeft >= half) {
+                        vpEl.scrollLeft -= half;
+                    }
+                }
+            }
+            window.requestAnimationFrame(step);
+        }
+
+        vpEl.addEventListener('mouseenter', function () { hovering = true; });
+        vpEl.addEventListener('mouseleave', function () { hovering = false; });
+        vpEl.addEventListener('focusin', function () { hovering = true; });
+        vpEl.addEventListener('focusout', function () { hovering = false; });
+
+        vpEl.addEventListener('pointerdown', function (e) {
+            if (vpEl.classList.contains('is-filtered') || e.button !== 0) return;
+            dragging = true;
+            wasDragged = false;
+            startX = e.clientX;
+            startScroll = vpEl.scrollLeft;
+            vpEl.classList.add('is-dragging');
+        });
+
+        window.addEventListener('pointermove', function (e) {
+            if (!dragging) return;
+            var dx = e.clientX - startX;
+            if (Math.abs(dx) > 6) wasDragged = true;
+            vpEl.scrollLeft = startScroll - dx;
+            var half = halfWidth();
+            if (half > 0) {
+                if (vpEl.scrollLeft >= half) vpEl.scrollLeft -= half;
+                if (vpEl.scrollLeft < 0) vpEl.scrollLeft += half;
+            }
+        });
+
+        window.addEventListener('pointerup', function () {
+            if (!dragging) return;
+            dragging = false;
+            vpEl.classList.remove('is-dragging');
+            if (wasDragged) {
+                setTimeout(function () { wasDragged = false; }, 60);
+            }
+        });
+
+        window.requestAnimationFrame(step);
+
+        return {
+            nudge: function (delta) {
+                var half = halfWidth();
+                if (half > 0 && vpEl.scrollLeft + delta < 0) {
+                    vpEl.scrollLeft += half;
+                }
+                vpEl.scrollBy({ left: delta, behavior: 'smooth' });
+            },
+            didDrag: function () { return wasDragged; },
+            setEnabled: function (val) { enabled = val; }
+        };
+    }
+
+    var partyScroller = createInteractiveScroller(viewport, track, 0.55);
+    var candScroller = createInteractiveScroller(candViewport, candTrack, 0.5);
+    candScroller.setEnabled(false);
+
+    partyPrevBtn.addEventListener('click', function () { partyScroller.nudge(-320); });
+    partyNextBtn.addEventListener('click', function () { partyScroller.nudge(320); });
+    candPrevBtn.addEventListener('click', function () { candScroller.nudge(-290); });
+    candNextBtn.addEventListener('click', function () { candScroller.nudge(290); });
+
+    function flagHtml(party) {
+        var base = FLAG_BASE + party.fileKey;
+        return (
+            '<img src="' + base + '.png" data-base="' + base + '" data-ext-idx="0" ' +
+                'alt="' + escapeHtml(party.name) + ' Flag" ' +
+                'onerror="window.__ovsHandleFlagError(this)">' +
+            '<div class="party-flag-fallback" style="background:' + party.color + ';">' +
+                '<span>' + escapeHtml(party.abbr) + '</span>' +
+                '<small>' + escapeHtml(party.fileKey) + '.png</small>' +
+            '</div>'
+        );
+    }
+
+    function buildCardHtml(party) {
+        var selectedCls = selectedPartyId === party.id ? ' is-selected' : '';
+        var noteHtml = party.note
+            ? '<div class="party-special-note">' + escapeHtml(party.note) + '</div>'
+            : '';
+
+        return (
+            '<button type="button" class="party-flag-card' + selectedCls + '" data-party-id="' + party.id + '">' +
+                '<div class="party-flag-frame">' + flagHtml(party) + '</div>' +
+                '<div class="party-abbr">' + escapeHtml(party.abbr) + '</div>' +
+                '<div class="party-full-name">' + escapeHtml(party.name) + '</div>' +
+                '<div class="party-leader">' + escapeHtml(party.leader) + '</div>' +
+                noteHtml +
+                '<div class="party-card-foot">' +
+                    '<span>' + party.candidates.length + ' Candidates</span>' +
+                    '<span>View Details &rarr;</span>' +
+                '</div>' +
+            '</button>'
+        );
+    }
+
+    function buildCandidateCardHtml(candidate, party) {
+        var seatBadge = candidate.seat === 'MNA' ? 'badge-mna' : 'badge-mpa';
+        return (
+            '<article class="candidate-motion-card">' +
+                '<div style="display:flex; align-items:center; gap:10px;">' +
+                    '<span class="candidate-initials" aria-hidden="true">' + escapeHtml(initials(candidate.name)) + '</span>' +
+                    '<div style="min-width:0;">' +
+                        '<div style="font-weight:700; color:var(--color-ink); line-height:1.25;">' + escapeHtml(candidate.name) + '</div>' +
+                        '<div style="font-size:var(--text-caption); color:var(--color-slate-500);">' + escapeHtml(party.abbr) + ' &middot; ' + escapeHtml(candidate.city) + '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<div style="display:flex; flex-wrap:wrap; gap:6px;">' +
+                    '<span class="civic-badge ' + seatBadge + '">' + escapeHtml(candidate.seat) + '</span>' +
+                    '<span class="civic-badge badge-closed mono">' + escapeHtml(candidate.code) + '</span>' +
+                '</div>' +
+                '<div style="font-size:var(--text-small); color:var(--color-slate-700); font-weight:600; line-height:1.35;">' +
+                    escapeHtml(candidate.area) +
+                '</div>' +
+            '</article>'
+        );
+    }
+
+    function fetchWikiSummary(title) {
+        if (!title) return Promise.resolve(null);
+        if (wikiCache[title]) return Promise.resolve(wikiCache[title]);
+
+        var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var timerId = controller ? setTimeout(function () { controller.abort(); }, 4500) : null;
+
+        return fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + title, {
+            signal: controller ? controller.signal : undefined,
+            headers: { 'Accept': 'application/json' }
+        })
+            .then(function (resp) {
+                if (timerId) clearTimeout(timerId);
+                if (!resp.ok) return null;
+                return resp.json();
+            })
+            .then(function (data) {
+                if (data) wikiCache[title] = data;
+                return data;
+            })
+            .catch(function () {
+                if (timerId) clearTimeout(timerId);
+                return null;
+            });
+    }
+
+    function loadPartyWikipediaInfo(party) {
+        var token = ++activeRequestToken;
+        selectedSummary.textContent = 'Fetching party summary from Wikipedia...';
+        selectedWikiLink.style.display = 'none';
+
+        founderCard.style.display = 'flex';
+        founderRoleLabel.textContent = party.founderRole;
+        founderNameLabel.textContent = party.founderName;
+        founderPhotoWrap.innerHTML = escapeHtml(initials(party.founderName));
+
+        Promise.all([
+            fetchWikiSummary(party.wikiParty),
+            fetchWikiSummary(party.wikiFounder)
+        ]).then(function (results) {
+            if (token !== activeRequestToken) return;
+            var partyData = results[0];
+            var founderData = results[1];
+
+            if (partyData && partyData.extract) {
+                selectedSummary.textContent = partyData.extract;
+            } else {
+                selectedSummary.textContent = party.fallbackSummary;
+            }
+
+            if (partyData && partyData.content_urls && partyData.content_urls.desktop) {
+                selectedWikiLink.href = partyData.content_urls.desktop.page;
+                selectedWikiLink.style.display = 'inline-flex';
+            }
+
+            if (founderData && founderData.thumbnail && founderData.thumbnail.source) {
+                founderPhotoWrap.innerHTML =
+                    '<img src="' + founderData.thumbnail.source + '" alt="' + escapeHtml(party.founderName) + '">';
+            }
+        });
+    }
+
+    function partyMatchesQuery(party, q) {
+        if (!q) return true;
+        var haystack = [party.abbr, party.name, party.leader, party.founderName, party.note].join(' ').toLowerCase();
+        if (haystack.indexOf(q) !== -1) return true;
+        return party.candidates.some(function (c) {
+            return [c.name, c.code, c.area, c.city, c.seat].join(' ').toLowerCase().indexOf(q) !== -1;
+        });
+    }
+
+    function renderDirectory(party, query) {
+        if (!party) {
+            panel.style.display = 'none';
+            candScroller.setEnabled(false);
+            return;
+        }
+        selectedPartyId = party.id;
+        selectedFlag.innerHTML = flagHtml(party);
+        selectedTitle.textContent = party.name + ' (' + party.abbr + ')';
+        selectedLeader.textContent = party.leader;
+
+        if (party.note) {
+            selectedNote.textContent = party.note;
+            selectedNote.style.display = 'block';
+        } else {
+            selectedNote.style.display = 'none';
+        }
+
+        loadPartyWikipediaInfo(party);
+
+        var list = party.candidates;
+        if (query) {
+            var filtered = list.filter(function (c) {
+                return [c.name, c.code, c.area, c.city, c.seat, party.abbr, party.name, party.leader]
+                    .join(' ').toLowerCase().indexOf(query) !== -1;
+            });
+            if (filtered.length) list = filtered;
+        }
+
+        candidateCountLabel.textContent = 'Candidates & Areas (' + list.length + ') — drag or use arrows to move rapidly:';
+        var isFiltered = Boolean(query);
+        candViewport.classList.toggle('is-filtered', isFiltered);
+        candPrevBtn.style.display = isFiltered ? 'none' : 'inline-flex';
+        candNextBtn.style.display = isFiltered ? 'none' : 'inline-flex';
+        candScroller.setEnabled(!isFiltered);
+
+        var cardsHtml = list.map(function (c) { return buildCandidateCardHtml(c, party); });
+        candTrack.innerHTML = (isFiltered ? cardsHtml : cardsHtml.concat(cardsHtml)).join('');
+        candViewport.scrollLeft = 0;
+        panel.style.display = 'block';
+    }
+
+    function renderSearchCandidatesAcrossAll(query) {
+        var matches = [];
+        PARTIES.forEach(function (p) {
+            p.candidates.forEach(function (c) {
+                var text = [p.abbr, p.name, p.leader, c.name, c.code, c.area, c.city, c.seat].join(' ').toLowerCase();
+                if (text.indexOf(query) !== -1) {
+                    matches.push({ party: p, candidate: c });
+                }
+            });
+        });
+
+        if (!matches.length) {
+            panel.style.display = 'none';
+            candScroller.setEnabled(false);
+            return;
+        }
+
+        selectedFlag.innerHTML =
+            '<div class="party-flag-fallback" style="display:flex; background:var(--color-primary);">' +
+                '<span>SEARCH</span><small>' + matches.length + ' match(es)</small>' +
+            '</div>';
+        selectedTitle.textContent = 'Matching Candidates & Constituencies';
+        selectedLeader.textContent = 'Filtered across all active parties for "' + query + '"';
+        selectedSummary.textContent = 'Click any party card above to fetch its full Wikipedia summary and founder portrait.';
+        selectedWikiLink.style.display = 'none';
+        selectedNote.style.display = 'none';
+        founderCard.style.display = 'none';
+
+        candidateCountLabel.textContent = 'Found ' + matches.length + ' matching candidate(s):';
+        candViewport.classList.add('is-filtered');
+        candPrevBtn.style.display = 'none';
+        candNextBtn.style.display = 'none';
+        candScroller.setEnabled(false);
+        candTrack.innerHTML = matches.map(function (item) {
+            return buildCandidateCardHtml(item.candidate, item.party);
+        }).join('');
+        panel.style.display = 'block';
+    }
+
+    function renderParties() {
+        var query = (searchInput.value || '').trim().toLowerCase();
+        clearBtn.classList.toggle('visible', query.length > 0);
+
+        var filtered = PARTIES.filter(function (party) {
+            return partyMatchesQuery(party, query);
+        });
+
+        var isFilteredView = query.length > 0;
+        viewport.classList.toggle('is-filtered', isFilteredView);
+        partyPrevBtn.style.display = isFilteredView ? 'none' : 'inline-flex';
+        partyNextBtn.style.display = isFilteredView ? 'none' : 'inline-flex';
+        emptyState.style.display = filtered.length === 0 ? 'block' : 'none';
+        viewport.style.display = filtered.length === 0 ? 'none' : 'block';
+
+        if (!filtered.length) {
+            track.innerHTML = '';
+            panel.style.display = 'none';
+            candScroller.setEnabled(false);
+            return;
+        }
+
+        var cards = isFilteredView ? filtered : filtered.concat(filtered);
+        track.innerHTML = cards.map(buildCardHtml).join('');
+
+        track.querySelectorAll('.party-flag-card').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (partyScroller.didDrag()) return;
+                var id = btn.getAttribute('data-party-id');
+                var party = PARTIES.find(function (p) { return p.id === id; });
+                if (party) {
+                    renderDirectory(party, query);
+                    track.querySelectorAll('.party-flag-card').forEach(function (el) {
+                        el.classList.toggle('is-selected', el.getAttribute('data-party-id') === id);
+                    });
+                    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            });
+        });
+
+        if (query) {
+            renderSearchCandidatesAcrossAll(query);
+        } else if (selectedPartyId) {
+            var stillPresent = filtered.find(function (p) { return p.id === selectedPartyId; });
+            if (stillPresent) renderDirectory(stillPresent, '');
+        }
+    }
+
+    searchInput.addEventListener('input', function () {
+        selectedPartyId = null;
+        renderParties();
+    });
+
+    clearBtn.addEventListener('click', function () {
+        searchInput.value = '';
+        selectedPartyId = null;
+        panel.style.display = 'none';
+        candScroller.setEnabled(false);
+        renderParties();
+        searchInput.focus();
+    });
+
+    toggleMotionBtn.addEventListener('click', function () {
+        motionPaused = !motionPaused;
+        toggleMotionBtn.textContent = motionPaused ? 'Resume Motion' : 'Pause Motion';
+    });
+
+    closePanelBtn.addEventListener('click', function () {
+        selectedPartyId = null;
+        panel.style.display = 'none';
+        candScroller.setEnabled(false);
+        track.querySelectorAll('.party-flag-card').forEach(function (el) {
+            el.classList.remove('is-selected');
+        });
+    });
+
+    resetBtn.addEventListener('click', function () {
+        searchInput.value = '';
+        selectedPartyId = null;
+        panel.style.display = 'none';
+        candScroller.setEnabled(false);
+        renderParties();
+    });
+
+    renderParties();
+})();
+</script>

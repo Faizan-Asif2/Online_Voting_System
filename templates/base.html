@@ -66,14 +66,22 @@
                     </button>
 
                     {% if user.is_authenticated %}
-                        <span class="user-chip">
-                            <strong>{{ user.full_name }}</strong>
-                            <span class="mono">{{ user.cnic }}</span>
-                        </span>
-                        <form method="post" action="{% url 'logout' %}" style="margin:0;">
-                            {% csrf_token %}
-                            <button type="submit" class="civic-btn civic-btn-secondary">Logout</button>
-                        </form>
+                        {% if request.resolver_match.url_name != 'home' %}
+                            <span class="user-chip">
+                                <strong>{{ user.full_name }}</strong>
+                                <span class="mono">{{ user.cnic }}</span>
+                            </span>
+                            <form method="post" action="{% url 'logout' %}" style="margin:0;">
+                                {% csrf_token %}
+                                <button type="submit" class="civic-btn civic-btn-secondary">Logout</button>
+                            </form>
+                        {% else %}
+                            {% if user.is_staff or user.is_superuser %}
+                                <a href="{% url 'admin_dashboard' %}" class="civic-btn civic-btn-primary">Admin Dashboard</a>
+                            {% else %}
+                                <a href="{% url 'ballot' %}" class="civic-btn civic-btn-primary">Go to Ballot</a>
+                            {% endif %}
+                        {% endif %}
                     {% else %}
                         <a href="{% url 'login' %}" class="civic-btn civic-btn-primary">Sign In to Vote</a>
                     {% endif %}

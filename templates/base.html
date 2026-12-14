@@ -49,6 +49,7 @@
                             <a href="{% url 'admin_results' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_results' %}is-active{% endif %}">Results</a>
                             <a href="{% url 'credential_dispatch' %}" class="nav-link {% if request.resolver_match.url_name == 'credential_dispatch' %}is-active{% endif %}">Credentials</a>
                             <a href="{% url 'audit_log' %}" class="nav-link {% if request.resolver_match.url_name == 'audit_log' %}is-active{% endif %}">Audit Log</a>
+                            <a href="{% url 'registry_home' %}" class="nav-link {% if 'registry' in request.resolver_match.url_name %}is-active{% endif %}">Registry</a>
                         {% else %}
                             <a href="{% url 'ballot' %}" class="nav-link {% if request.resolver_match.url_name == 'ballot' %}is-active{% endif %}">Cast Ballot</a>
                             <a href="{% url 'voter_results' %}" class="nav-link {% if request.resolver_match.url_name == 'voter_results' %}is-active{% endif %}">My Results</a>
@@ -128,7 +129,7 @@
                         <span class="civic-badge badge-upcoming">Step 2</span>
                         <h3 style="margin:var(--space-3) 0 var(--space-2);">6-Digit Email OTP</h3>
                         <p style="margin:0; color:var(--color-slate-500); font-size:var(--text-small);">
-                            Verify your identity with a time-limited 6-digit OTP valid for 5 minutes and up to 5 attempts.
+                            Verify your identity with a time-limited 6-digit OTP valid for 60 seconds and up to 5 attempts.
                         </p>
                     </article>
                     <article class="civic-card">

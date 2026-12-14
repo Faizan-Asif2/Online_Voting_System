@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Election Registry{% endblock %}
+{% block content %}
+{% include 'dashboard/registry/_styles.html' %}
+<div class="registry-wrap">
+    <div class="registry-head"><div><h1>Election registry</h1><p class="registry-muted">Manage election participants and contest records.</p></div><a class="civic-btn civic-btn-secondary" href="{% url 'admin_dashboard' %}">Back to dashboard</a></div>
+    <nav class="registry-nav" aria-label="Registry sections">
+        <a class="civic-btn civic-btn-primary" href="{% url 'registry_voters' %}">Voters · {{ voter_count }}</a>
+        <a class="civic-btn civic-btn-primary" href="{% url 'registry_constituencies' %}">Constituencies · {{ constituency_count }}</a>
+        <a class="civic-btn civic-btn-primary" href="{% url 'registry_parties' %}">Parties · {{ party_count }}</a>
+        <a class="civic-btn civic-btn-primary" href="{% url 'registry_candidates' %}">Candidates · {{ candidate_count }}</a>
+    </nav>
+    <section class="registry-card"><p>Use these pages to maintain the registry. Voters with recorded ballots and candidates with vote history are protected from deletion.</p></section>
+</div>
+{% endblock %}

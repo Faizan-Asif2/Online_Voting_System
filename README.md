@@ -62,10 +62,8 @@ The system supports two primary roles:
 The administrator manages election operations and monitors election progress.
 
 **Registry Management**
-- Create and manage MNA and MPA constituencies.
-- Register political parties and their symbols.
-- Add candidates affiliated with political parties or running as independents.
-- Register voters with CNIC, email, and assigned constituencies.
+- Manage voter accounts through Django Admin (`/django-admin/`), including CNIC, email, and assigned MNA/MPA constituencies.
+- The current demo data command creates constituencies, parties, candidates, and voters. `core/admin.py` does not currently register constituency, party, candidate, or election configuration models for manual editing in Django Admin.
 
 **Voter Credential Management**
 - Generate temporary passwords for registered voters.
@@ -80,10 +78,12 @@ The administrator manages election operations and monitors election progress.
 **Live Election Monitoring**
 
 During active voting, administrators can monitor:
-- Total registered voters.
-- Total votes cast.
-- Overall voter turnout percentage.
-- Constituency-wise voter turnout.
+- Total registered non-staff voters.
+- Completed dual ballots, counted from voter status flags.
+- Overall turnout percentage.
+- MNA and MPA constituency-wise turnout progress.
+
+Each dual ballot creates two `Vote` rows, so turnout is computed from voter status flags rather than raw vote-row totals.
 
 Candidate vote counts remain hidden until voting closes.
 
@@ -114,13 +114,11 @@ Registered voters can participate in the election through a secure voting portal
 
 **Post-Election Results**
 
-After voting closes, voters can view:
-- Their MNA constituency results.
-- Their MPA constituency results.
-- Winning candidates.
-- Candidate vote counts and percentages.
-- Candidate rankings.
-- Interactive result charts.
+After the configured end time, voters can view:
+- Results for only their assigned MNA and MPA constituencies.
+- Winning candidates or a tie with no single winner.
+- Candidate vote counts, vote shares, and rankings.
+- Interactive local Chart.js result charts.
 
 ---
 
@@ -163,8 +161,7 @@ The database consists of the following primary models:
 - Constituency codes are unique.
 - Party names and abbreviations are unique.
 - CNIC and voter email addresses are unique.
-- MNA voters must be assigned an MNA constituency.
-- MPA voters must be assigned an MPA constituency.
+- Voter constituency fields are optional at the database level, but the ballot and results flows require the appropriate assignments.
 - Independent candidates are represented using `party=None`.
 - OTPs are stored as hashes rather than plain-text codes.
 - Vote records do not contain a voter foreign key.
@@ -179,18 +176,14 @@ The system operates through five major phases.
 
 ### Phase 1: Election Setup
 
-The administrator prepares the election by registering:
-- Constituencies.
-- Political parties.
-- Candidates.
-- Voters.
+A management command provides an automated way to populate the database with demonstration data. The command creates one administrator, six constituencies, four parties, candidates including independents, and 60 voters. Its standard mode seeds 50 completed ballots and 10 unvoted accounts; `--live` creates 60 unvoted accounts with an upcoming election window, and `--closed` creates an ended window for results testing.
 
-A management command provides an automated way to populate the database with demonstration data.
+Administrators can manage voter records in Django Admin and dispatch temporary credentials from the credential page. In the current codebase, constituency, party, and candidate records are created by the demo seeder; there are no admin CRUD pages registered for these three models yet.
 
 The initial dataset includes:
 - 3 MNA constituencies: NA-114, NA-115, NA-116.
 - 3 MPA constituencies: PP-140, PP-141, PP-142.
-- 3–4 political parties.
+- 4 political parties.
 - Independent candidates.
 - Approximately 60 dummy voters.
 
@@ -200,17 +193,19 @@ The demonstration dataset includes pre-cast votes, unvoted test accounts, and an
 
 **Step 1 — CNIC & Password**
 
-The voter enters their CNIC and temporary or existing password.
+The voter enters their CNIC and temporary or existing password. Five failed login attempts trigger a five-minute lockout.
 
-The server validates the credentials and checks account permissions.
+The server validates the credentials and checks account permissions. Staff and superuser accounts sign in directly without voter OTP.
 
 **Step 2 — Email OTP**
 
 - A six-digit OTP is generated securely.
 - The OTP is stored as a hash.
-- The OTP expires after five minutes.
+- The OTP expires after 60 seconds.
 - A maximum of five verification attempts is permitted.
+- OTP resend is limited by a 30-second cooldown.
 - Previous unused OTPs are invalidated when a new OTP is generated.
+- Administrators authenticate directly without the voter OTP step.
 - Successful verification establishes the authenticated Django session.
 
 ### Phase 3: Dual-Seat Voting
@@ -300,9 +295,9 @@ Security and data integrity are fundamental requirements of the application.
 - Temporary password generation using Python's `secrets` module.
 - Six-digit email OTP verification.
 - Hashed OTP storage.
-- Five-minute OTP expiration.
+- 60-second OTP expiration.
 - Maximum five OTP verification attempts.
-- OTP resend cooldown.
+- 30-second OTP resend cooldown.
 - Login brute-force protection.
 - Secure session management.
 
@@ -359,8 +354,8 @@ The election schedule is controlled by the server.
 
 | Setting | Default Value |
 |---|---|
-| Start Time | 08:00 AM |
-| End Time | 05:00 PM |
+| Start Time | Set by the seeded election or administrator schedule form |
+| End Time | Set by the seeded election or administrator schedule form |
 | Timezone | Asia/Karachi |
 | Timezone-Aware Datetimes | Enabled |
 
@@ -369,6 +364,8 @@ The application uses Django's timezone utilities with:
 `USE_TZ = True`
 
 `TIME_ZONE = 'Asia/Karachi'`
+
+The `ElectionConfig` model is a singleton: `save()` forces its primary key to `1`, and model validation requires `end_time` to be later than `start_time`. Voting closes when the schedule is inactive or the current time falls outside the configured window. Results unlock only after `end_time`; setting the schedule inactive does not publish results.
 
 JavaScript displays a countdown synchronized with the server-provided election end time.
 
@@ -397,11 +394,11 @@ Uses Django's console email backend.
 
 OTP codes and other outgoing email content are printed in the terminal instead of being delivered through an external email service.
 
-A configuration flag controls the mode:
+A configuration flag controls the mode. The default is `DEMO_OFFLINE_EMAIL=True`; set it in `.env` to enable console email. The repository includes `.env.example` with optional SMTP environment variables for live email delivery. Copy it to `.env` and fill in the sender address and app password to enable SMTP.
 
-`DEMO_OFFLINE_EMAIL = True`
+The application reads `.env` in `config/settings.py` without requiring an additional dotenv package. Keep `.env` private and do not commit SMTP credentials.
 
-This allows the application to demonstrate authentication and voting functionality without requiring an active internet connection.
+Offline mode allows the application to demonstrate authentication and voting functionality without requiring an active internet connection.
 
 ---
 
@@ -489,25 +486,26 @@ pip install -r requirements.txt
 ### Step 4: Apply Database Migrations
 
 ```bash
-python manage.py makemigrations
 python manage.py migrate
 ```
 
-### Step 5: Create an Administrator
+If models change, first check whether a migration is required:
 
 ```bash
-python manage.py createsuperuser
+python manage.py makemigrations --check --dry-run
 ```
 
-### Step 6: Seed Demonstration Data
+Create migrations with `python manage.py makemigrations` only when model changes are detected. A seeded demo already creates its administrator, so do not run `createsuperuser` before seeding unless you need an additional admin account.
+
+### Step 5: Seed Demonstration Data
 
 ```bash
 python manage.py seed_election --reset
 ```
 
-**Note:** The `--reset` option clears existing demonstration data before generating a fresh dataset. Use it carefully.
+**Note:** The `--reset` option clears existing election and demo data before generating a fresh dataset. Use it carefully. Use `--closed` for results testing or `--live` for an all-unvoted upcoming election.
 
-### Step 7: Start the Development Server
+### Step 6: Start the Development Server
 
 ```bash
 python manage.py runserver
@@ -521,42 +519,28 @@ http://127.0.0.1:8000/
 
 ---
 
-## 📁 14. Planned Project Structure
+## 📁 14. Project Structure
 
-The following represents the intended high-level Django project organization. Exact app names and file organization will be established during development.
+The current project is organized into four Django apps:
 
 ```text
-online-voting-system/
-│
+Online_Voting_System/
 ├── manage.py
-├── requirements.txt
-├── README.md
-├── db.sqlite3
-│
-├── config/
-│   ├── settings.py
-│   ├── urls.py
-│   ├── asgi.py
-│   └── wsgi.py
-│
-├── apps/
-│   ├── accounts/
-│   ├── elections/
-│   ├── voting/
-│   ├── results/
-│   └── dashboard/
-│
+├── config/                 # settings, root URLs, ASGI/WSGI entry points
+├── core/                   # constituencies, parties, candidates, election schedule
+├── accounts/               # voter accounts, OTP authentication, credential dispatch
+├── voting/                 # ballot, anonymous votes, receipts, seed command
+├── dashboard/              # access decorators, turnout, schedule audit, results services
 ├── templates/
-│
+│   ├── accounts/
+│   ├── voting/
+│   └── dashboard/
 ├── static/
 │   ├── css/
-│   ├── js/
-│   │   └── chart.umd.min.js
-│   └── images/
-│
-└── media/
-    ├── candidates/
-    └── parties/
+│   └── js/                  # local Chart.js, countdown, and chart scripts
+├── media/                   # uploaded candidate and party images
+├── requirements.txt
+└── README.md
 ```
 
 ---
@@ -589,57 +573,60 @@ Although the application incorporates authentication, ballot secrecy, validation
 
 ## 📌 Project Status
 
-<code>In Development</code>
-
-The project specification defines the intended functionality, architecture, security requirements, and demonstration workflow. Implementation details and the final application structure will evolve during development.
+The current `main` branch implements the local election demo, including authentication and OTP verification, constituency-based dual voting, receipts, admin turnout and schedule controls, audit logging, and voter/admin results with ranking and charts. The project remains an educational demonstration and is not certified for legally binding elections.
 
 ---
 
 **Built with Django and Python.**
 
 
-# 🗳️ Online Voting System (MNA & MPA) — Team Onboarding & Status
+# 🗳️ Online Voting System (MNA & MPA) — Current Implementation
 
-## ✅ What Has Already Been Done (Phase 0 on `main`)
-The entire project skeleton and database layer are already configured, migrated, and tested with `python manage.py check` (0 issues):
+## ✅ Current Implementation Status
 
-- **Django 6.1.4 Project & Apps:** Created `config` plus all 4 apps (`core`, `accounts`, `voting`, `dashboard`).
-- **Settings Configured (`config/settings.py`):**
-  - Custom user model set to `AUTH_USER_MODEL = 'accounts.Voter'`.
-  - Timezone set to `Asia/Karachi` (`USE_TZ = True`).
-  - Static & Media directories configured (`static/`, `media/`, `templates/`).
-  - Django 6.1 `MAILERS` configured with `DEMO_OFFLINE_EMAIL = True` (prints OTPs to terminal for offline demo safety).
-- **All 9 Database Models & Initial Migrations Committed:**
-  - `core`: `Constituency`, `Party`, `Candidate`, `ElectionConfig`
-  - `accounts`: `Voter` (CNIC regex + MNA/MPA seats), `EmailOTP`
-  - `voting`: `Vote` (anonymous), `VoteReceipt`
-  - `dashboard`: `AuditLog`
-- **Shared Stubs & Offline Assets Ready:**
-  - `templates/base.html` (with `{% block content %}` and `{% block extra_js %}`).
-  - `static/js/chart.umd.min.js` downloaded locally (no internet/CDN needed).
-  - `config/urls.py` wired to `accounts/urls.py`, `voting/urls.py`, and `dashboard/urls.py`.
-  - Placeholder decorators created in `dashboard/decorators.py` so imports work immediately.
+The current `main` branch includes:
 
----
+- Django 6.1 project with `core`, `accounts`, `voting`, and `dashboard` apps.
+- Nine application models and their initial migrations.
+- CNIC/password login, email OTP verification, temporary credential dispatch, and password-change support.
+- Constituency-specific MNA and MPA ballot submission with anonymous vote records and receipts.
+- Admin turnout monitoring, election schedule controls, and an audit log.
+- Results calculations, candidate rankings, tie handling, voter-specific results, admin assembly results, and local charts.
+- A demo seeder with standard, live, and closed-election modes.
+- Optional SMTP through `.env`; offline console email is the default.
 
-## 🚀 Quick Start (For Member 2)
-Run these commands to set up locally and start on your branch:
+## 🚀 Quick Start
+
+Run these commands from the repository directory on Linux/macOS:
 
 ```bash
-git clone [https://github.com/Faizan-Asif2/Online_Voting_System.git](https://github.com/Faizan-Asif2/Online_Voting_System.git)
-cd Online_Voting_System
+# Create a virtual environment once, if needed
+python3 -m venv venv
+source venv/bin/activate
 
-# Create & activate virtual environment
-python -m venv venv
-# Windows: venv\Scripts\activate
-# Linux/macOS: source venv/bin/activate
-
-# Install dependencies & apply existing migrations
+# Install project dependencies
 pip install -r requirements.txt
+
+# Apply migrations (safe to rerun)
 python manage.py migrate
 
-# Create your feature branch (DO NOT code directly on main)
-git checkout -b feat/admin-and-results
+# Seed a fresh demo dataset; this resets existing election data
+python manage.py seed_election --reset
 
-# Verify server runs
+# Start Django's development server
 python manage.py runserver
+```
+
+Open <http://127.0.0.1:8000/>. For results-only testing, use `python manage.py seed_election --reset --closed`. For a live-voting demonstration with all voters unvoted and voting scheduled to open in 10 minutes, use `python manage.py seed_election --reset --live`. Each seeding command with `--reset` replaces the existing demo records.
+
+The demo administrator is `00000-0000000-1` with password `Admin@12345`. Seeded voter accounts use password `Vote@12345`; their exact CNICs and assigned constituencies are printed by the seeder. With offline email enabled, OTP codes appear in the server terminal.
+
+To use SMTP, copy `.env.example` to `.env` and fill in valid credentials. Keep `.env` private and untracked. The default offline mode does not require SMTP credentials or an internet connection.
+
+To check whether migrations are needed after model changes, run:
+
+```bash
+python manage.py makemigrations --check --dry-run
+```
+
+A “No changes detected” message means no new migration file is needed.

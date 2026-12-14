@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Voter Saved{% endblock %}
+{% block content %}
+{% include 'dashboard/registry/_styles.html' %}
+<div class="registry-wrap"><section class="registry-card">
+    <h1>Voter saved</h1>
+    <p>{{ voter.full_name }} ({{ voter.cnic }}) is ready to use.</p>
+    {% if temporary_password %}
+        <div role="alert"><h2>Temporary password — show this to the voter now</h2><p>This password is shown once and is not available again.</p><code>{{ temporary_password }}</code></div>
+    {% else %}
+        <p>The existing password was not changed.</p>
+    {% endif %}
+    <p><a class="civic-btn civic-btn-primary" href="{% url 'registry_voters' %}">Return to voter list</a></p>
+</section></div>
+{% endblock %}

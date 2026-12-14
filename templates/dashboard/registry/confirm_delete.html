@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include 'dashboard/registry/_styles.html' %}
+<div class="registry-wrap">
+    <h1>{{ title }}</h1>
+    <section class="registry-card">
+        <p>Confirm deletion of <strong>{{ object }}</strong>?</p>
+        <p>{{ warning }}</p>
+        <form method="post">
+            {% csrf_token %}
+            <button class="civic-btn civic-btn-primary" type="submit">Confirm delete</button>
+            <a class="civic-btn civic-btn-secondary" href="{% url back_url %}">Cancel</a>
+        </form>
+    </section>
+</div>
+{% endblock %}

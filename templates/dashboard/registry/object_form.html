@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include 'dashboard/registry/_styles.html' %}
+<div class="registry-wrap">
+    <div class="registry-head"><h1>{{ title }}</h1><a class="civic-btn civic-btn-secondary" href="{% url back_url %}">Back to list</a></div>
+    <section class="registry-card registry-form">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% for field in form %}
+                <p>
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small class="registry-muted">{{ field.help_text }}</small>{% endif %}
+                    {% for error in field.errors %}<span class="registry-error">{{ error }}</span>{% endfor %}
+                </p>
+            {% endfor %}
+            {% for error in form.non_field_errors %}<p class="registry-error">{{ error }}</p>{% endfor %}
+            <button class="civic-btn civic-btn-primary" type="submit">Save</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

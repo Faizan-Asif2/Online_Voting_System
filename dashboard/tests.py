@@ -54,6 +54,7 @@ class AccessDecoratorTests(TestCase):
         self.assertEqual(reverse('audit_log'), '/dashboard/audit/')
         self.assertEqual(reverse('admin_results'), '/dashboard/results/')
         self.assertEqual(reverse('voter_results'), '/dashboard/my-results/')
+        self.assertEqual(reverse('registry_home'), '/dashboard/registry/')
 
     def test_anonymous_admin_page_redirects_to_login(self):
         response = self.client.get(reverse('admin_dashboard'))

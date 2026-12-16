@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Integrity Ledger{% endblock %}
+{% block content %}
+{% include 'dashboard/_admin_styles.html' %}
+
+<div class="admin-layout">
+    <aside class="admin-sidebar" aria-label="Election Commission navigation">
+        <p class="admin-sidebar-title">Election Commission</p>
+        <nav class="admin-nav-list">
+            <a href="{% url 'admin_dashboard' %}" class="admin-nav-item">Turnout &amp; Schedule</a>
+            <a href="{% url 'admin_results' %}" class="admin-nav-item">Results &amp; Analytics</a>
+            <a href="{% url 'credential_dispatch' %}" class="admin-nav-item">Credential Dispatch</a>
+            <a href="{% url 'registry_home' %}" class="admin-nav-item">Registry Management</a>
+            <a href="{% url 'audit_log' %}" class="admin-nav-item">Audit Log</a>
+            <a href="{% url 'integrity_ledger' %}" class="admin-nav-item is-active">Integrity Ledger</a>
+        </nav>
+    </aside>
+
+    <div class="admin-content">
+        <section class="civic-card">
+            <h1 style="margin:0 0 var(--space-2); font-size:var(--text-h1);">Tamper-evident integrity ledger</h1>
+            <p style="margin:0 0 var(--space-4); color:var(--color-slate-500); font-size:var(--text-small); max-width:52rem;">
+                Blockchain-inspired <strong>hash chain</strong>: each record links to the previous SHA-256 block.
+                Changing old data breaks the chain. This is a <em>single-node</em> demo ledger (not a public cryptocurrency network).
+            </p>
+
+            <div style="display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:center; margin-bottom:var(--space-4);">
+                <span class="civic-badge {% if chain_valid %}badge-open{% else %}badge-closed{% endif %}">
+                    {% if chain_valid %}Chain valid{% else %}Chain broken{% endif %}
+                </span>
+                <span class="civic-badge badge-tie">{{ block_count }} block{{ block_count|pluralize }}</span>
+                <form method="post" style="margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="verify">
+                    <button type="submit" class="civic-btn civic-btn-primary">Re-verify chain</button>
+                </form>
+            </div>
+
+            <p style="font-size:var(--text-small); color:var(--color-slate-700);">{{ status_message }}</p>
+            {% if tip_hash %}
+            <p style="font-size:var(--text-caption); margin-top:var(--space-3);">
+                <strong>Latest block hash (chain tip):</strong>
+                <code class="mono" style="word-break:break-all;">{{ tip_hash }}</code>
+            </p>
+            {% endif %}
+        </section>
+
+        <section class="civic-card civic-table-wrap">
+            <table class="civic-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Type</th>
+                        <th>Previous hash</th>
+                        <th>Block hash</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for block in blocks %}
+                    <tr>
+                        <td class="tabular">{{ block.sequence }}</td>
+                        <td>{{ block.payload_type }}</td>
+                        <td><code class="mono" style="font-size:0.7rem;">{{ block.previous_hash|slice:":12" }}…</code></td>
+                        <td><code class="mono" style="font-size:0.7rem;">{{ block.block_hash|slice:":12" }}…</code></td>
+                        <td>{{ block.created_at|date:"Y-m-d H:i" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" style="text-align:center; padding:var(--space-6); color:var(--color-slate-500);">
+                            No blocks yet. Cast a ballot or update the election schedule to append the first link.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </div>
+</div>
+{% endblock %}

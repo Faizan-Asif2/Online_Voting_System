@@ -3,7 +3,15 @@
 {% block content %}
 {% include 'dashboard/registry/_styles.html' %}
 <div class="registry-wrap">
-    <div class="registry-head"><div><h1>Election registry</h1><p class="registry-muted">Manage election participants and contest records.</p></div><a class="civic-btn civic-btn-secondary" href="{% url 'admin_dashboard' %}">Back to dashboard</a></div>
+    <div class="registry-head">
+        <div class="registry-head-main">
+            {% include 'dashboard/registry/_back_dashboard.html' %}
+            <div>
+                <h1>Election registry</h1>
+                <p class="registry-muted" style="margin:4px 0 0;">Manage election participants and contest records.</p>
+            </div>
+        </div>
+    </div>
     <nav class="registry-nav" aria-label="Registry sections">
         <a class="civic-btn civic-btn-primary" href="{% url 'registry_voters' %}">Voters · {{ voter_count }}</a>
         <a class="civic-btn civic-btn-primary" href="{% url 'registry_constituencies' %}">Constituencies · {{ constituency_count }}</a>

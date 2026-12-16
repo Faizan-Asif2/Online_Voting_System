@@ -1,0 +1,552 @@
+[
+  {
+    "id": "pmln",
+    "fileKey": "pmln",
+    "color": "#0B6B3A",
+    "abbr": "PML-N",
+    "name": "Pakistan Muslim League-Nawaz",
+    "leader": "Nawaz Sharif (President)",
+    "wikiParty": "Pakistan_Muslim_League_%E2%80%93_Nawaz",
+    "founderName": "Nawaz Sharif",
+    "founderRole": "Founder & President",
+    "wikiFounder": "Nawaz_Sharif",
+    "fallbackSummary": "Centre-right political party founded by Nawaz Sharif in 1992, with a strong electoral base in Punjab and major cities.",
+    "note": "",
+    "candidates": [
+      {
+        "name": "Nawaz Sharif",
+        "seat": "MNA",
+        "code": "NA-130",
+        "area": "Lahore-XIV (Old City & Ravi)",
+        "city": "Lahore"
+      },
+      {
+        "name": "Shehbaz Sharif",
+        "seat": "MNA",
+        "code": "NA-123",
+        "area": "Lahore-VII (Kot Lakhpat & Model Town)",
+        "city": "Lahore"
+      },
+      {
+        "name": "Maryam Nawaz",
+        "seat": "MPA",
+        "code": "PP-159",
+        "area": "Lahore-XV (Chung & Raiwind)",
+        "city": "Lahore"
+      },
+      {
+        "name": "Hamza Shehbaz",
+        "seat": "MPA",
+        "code": "PP-147",
+        "area": "Lahore-III (Gulshan-e-Ravi)",
+        "city": "Lahore"
+      },
+      {
+        "name": "Khawaja Saad Rafique",
+        "seat": "MNA",
+        "code": "NA-122",
+        "area": "Lahore-VI (Cantt & Walton)",
+        "city": "Lahore"
+      }
+    ]
+  },
+  {
+    "id": "ppp",
+    "fileKey": "ppp",
+    "color": "#B91C1C",
+    "abbr": "PPP",
+    "name": "Pakistan Peoples Party",
+    "leader": "Bilawal Bhutto Zardari · Registered as PPPP under Asif Ali Zardari",
+    "wikiParty": "Pakistan_Peoples_Party",
+    "founderName": "Zulfikar Ali Bhutto",
+    "founderRole": "Founder (1967)",
+    "wikiFounder": "Zulfikar_Ali_Bhutto",
+    "fallbackSummary": "Centre-left political party founded by Zulfikar Ali Bhutto in 1967, with a strong base in Sindh and national representation.",
+    "note": "",
+    "candidates": [
+      {
+        "name": "Bilawal Bhutto Zardari",
+        "seat": "MNA",
+        "code": "NA-194",
+        "area": "Larkana-I (Ratodero & Naudero)",
+        "city": "Larkana"
+      },
+      {
+        "name": "Murad Ali Shah",
+        "seat": "MPA",
+        "code": "PS-77",
+        "area": "Jamshoro-I (Sehwan & Kotri)",
+        "city": "Jamshoro"
+      },
+      {
+        "name": "Raja Pervaiz Ashraf",
+        "seat": "MNA",
+        "code": "NA-52",
+        "area": "Rawalpindi-I (Gujar Khan)",
+        "city": "Rawalpindi"
+      },
+      {
+        "name": "Syed Naveed Qamar",
+        "seat": "MNA",
+        "code": "NA-221",
+        "area": "Tando Muhammad Khan",
+        "city": "Sindh"
+      },
+      {
+        "name": "Saeed Ghani",
+        "seat": "MPA",
+        "code": "PS-105",
+        "area": "Karachi East-IX (Chanesar Goth)",
+        "city": "Karachi"
+      }
+    ]
+  },
+  {
+    "id": "pti",
+    "fileKey": "pti",
+    "color": "#DC2626",
+    "abbr": "PTI",
+    "name": "Pakistan Tehreek-e-Insaf",
+    "leader": "Founder: Imran Khan · Chairman: Gohar Ali Khan (omitted on ECP list)",
+    "wikiParty": "Pakistan_Tehreek-e-Insaf",
+    "founderName": "Imran Khan",
+    "founderRole": "Founder (1996)",
+    "wikiFounder": "Imran_Khan",
+    "fallbackSummary": "Political party founded in 1996 by Imran Khan, campaigning on anti-corruption, rule of law, and welfare state reforms across Pakistan.",
+    "note": "",
+    "candidates": [
+      {
+        "name": "Barrister Gohar Ali Khan",
+        "seat": "MNA",
+        "code": "NA-10",
+        "area": "Buner (Daggar & Totalai)",
+        "city": "Buner"
+      },
+      {
+        "name": "Omar Ayub Khan",
+        "seat": "MNA",
+        "code": "NA-18",
+        "area": "Haripur (Khanpur & Ghazi)",
+        "city": "Haripur"
+      },
+      {
+        "name": "Ali Amin Gandapur",
+        "seat": "MPA",
+        "code": "PK-113",
+        "area": "D.I. Khan-III (Kulachi)",
+        "city": "D.I. Khan"
+      },
+      {
+        "name": "Yasmin Rashid",
+        "seat": "MNA",
+        "code": "NA-130",
+        "area": "Lahore-XIV (Anarkali & Mozang)",
+        "city": "Lahore"
+      },
+      {
+        "name": "Salman Akram Raja",
+        "seat": "MNA",
+        "code": "NA-128",
+        "area": "Lahore-XII (Gulberg & Garden Town)",
+        "city": "Lahore"
+      }
+    ]
+  },
+  {
+    "id": "juif",
+    "fileKey": "juif",
+    "color": "#1F2937",
+    "abbr": "JUI-F",
+    "name": "Jamiat Ulema-e-Islam-Fazl",
+    "leader": "Fazlur Rehman",
+    "wikiParty": "Jamiat_Ulema-e-Islam_%E2%80%93_F",
+    "founderName": "Fazal-ur-Rehman",
+    "founderRole": "Party Leader (Ameer)",
+    "wikiFounder": "Fazal-ur-Rehman",
+    "fallbackSummary": "Religious-political party led by Maulana Fazlur Rehman with significant electoral presence in Khyber Pakhtunkhwa and Balochistan.",
+    "note": "",
+    "candidates": [
+      {
+        "name": "Maulana Fazlur Rehman",
+        "seat": "MNA",
+        "code": "NA-265",
+        "area": "Pishin (Hurramzai & Barshore)",
+        "city": "Pishin"
+      },
+      {
+        "name": "Maulana Abdul Ghafoor Haideri",
+        "seat": "MNA",
+        "code": "NA-261",
+        "area": "Surab / Kalat / Mastung",
+        "city": "Kalat"
+      },
+      {
+        "name": "Akram Khan Durrani",
+        "seat": "MPA",
+        "code": "PK-100",
+        "area": "Bannu-II (Domel & Kakki)",
+        "city": "Bannu"
+      },
+      {
+        "name": "Rashid Mehmood Soomro",
+        "seat": "MNA",
+        "code": "NA-195",
+        "area": "Larkana-II (Dokri & Bakrani)",
+        "city": "Larkana"
+      }
+    ]
+  },
+  {
+    "id": "ji",
+    "fileKey": "ji",
+    "color": "#065F46",
+    "abbr": "JI",
+    "name": "Jamaat-e-Islami",
+    "leader": "Hafiz Naeem ur Rehman (Ameer)",
+    "wikiParty": "Jamaat-e-Islami_Pakistan",
+    "founderName": "Abul A'la Maududi",
+    "founderRole": "Founder (1941)",
+    "wikiFounder": "Abul_A%27la_Maududi",
+    "fallbackSummary": "Ideological Islamic movement founded in 1941 by Syed Abul A'la Maududi, currently led by Ameer Hafiz Naeem ur Rehman.",
+    "note": "",
+    "candidates": [
+      {
+        "name": "Hafiz Naeem ur Rehman",
+        "seat": "MPA",
+        "code": "PS-129",
+        "area": "Karachi Central-VIII (North Nazimabad)",
+        "city": "Karachi"
+      },
+      {
+        "name": "Liaqat Baloch",
+        "seat": "MNA",
+        "code": "NA-123",
+        "area": "Lahore-VII (Township & Green Town)",
+        "city": "Lahore"
+      },
+      {
+        "name": "Siraj-ul-Haq",
+        "seat": "MNA",
+        "code": "NA-6",
+        "area": "Lower Dir-I (Timergara)",
+        "city": "Lower Dir"
+      },
+      {
+        "name": "Mian Muhammad Aslam",
+        "seat": "MNA",
+        "code": "NA-47",
+        "area": "Islamabad-II (F-Sectors & G-Sectors)",
+        "city": "Islamabad"
+      }
+    ]
+  },
+  {
+    "id": "mqmp",
+    "fileKey": "mqmp",
+    "color": "#0F766E",
+    "abbr": "MQM-P",
+    "name": "Muttahida Qaumi Movement-Pakistan",
+    "leader": "Khalid Maqbool Siddiqui",
+    "wikiParty": "Muttahida_Qaumi_Movement_%E2%80%93_Pakistan",
+    "founderName": "Khalid Maqbool Siddiqui",
+    "founderRole": "Convener / Leader",
+    "wikiFounder": "Khalid_Maqbool_Siddiqui",
+    "fallbackSummary": "Urban Sindh political party led by Khalid Maqbool Siddiqui with strong representation in Karachi and Hyderabad.",
+    "note": "",
+    "candidates": [
+      {
+        "name": "Khalid Maqbool Siddiqui",
+        "seat": "MNA",
+        "code": "NA-248",
+        "area": "Karachi Central-II (Gulberg & Federal B Area)",
+        "city": "Karachi"
+      },
+      {
+        "name": "Farooq Sattar",
+        "seat": "MNA",
+        "code": "NA-244",
+        "area": "Karachi West-I (Orangi Town)",
+        "city": "Karachi"
+      },
+      {
+        "name": "Mustafa Kamal",
+        "seat": "MNA",
+        "code": "NA-242",
+        "area": "Karachi Keamari-I (Baldia Town)",
+        "city": "Karachi"
+      },
+      {
+        "name": "Taha Ahmed Khan",
+        "seat": "MPA",
+        "code": "PS-124",
+        "area": "Karachi Central-III (Liaquatabad)",
+        "city": "Karachi"
+      }
+    ]
+  },
+  {
+    "id": "anp",
+    "fileKey": "anp",
+    "color": "#991B1B",
+    "abbr": "ANP",
+    "name": "Awami National Party",
+    "leader": "Aimal Wali Khan",
+    "wikiParty": "Awami_National_Party",
+    "founderName": "Khan Abdul Wali Khan",
+    "founderRole": "Founder (1986)",
+    "wikiFounder": "Abdul_Wali_Khan",
+    "fallbackSummary": "Secular Pashtun nationalist political party founded by Khan Abdul Wali Khan in 1986, currently led by Aimal Wali Khan.",
+    "note": "",
+    "candidates": [
+      {
+        "name": "Aimal Wali Khan",
+        "seat": "MNA",
+        "code": "NA-25",
+        "area": "Charsadda-II (Tangi & Shabqadar)",
+        "city": "Charsadda"
+      },
+      {
+        "name": "Mian Iftikhar Hussain",
+        "seat": "MPA",
+        "code": "PK-89",
+        "area": "Nowshera-V (Pabbi & Jalozai)",
+        "city": "Nowshera"
+      },
+      {
+        "name": "Ghulam Ahmad Bilour",
+        "seat": "MNA",
+        "code": "NA-32",
+        "area": "Peshawar-V (Inner City & Hashtnagri)",
+        "city": "Peshawar"
+      },
+      {
+        "name": "Sardar Hussain Babak",
+        "seat": "MPA",
+        "code": "PK-26",
+        "area": "Buner-II (Gadezai & Chagharzai)",
+        "city": "Buner"
+      }
+    ]
+  },
+  {
+    "id": "pmlq",
+    "fileKey": "pmlq",
+    "color": "#15803D",
+    "abbr": "PML-Q",
+    "name": "Pakistan Muslim League-Quaid",
+    "leader": "Chaudhry Shujaat Hussain",
+    "wikiParty": "Pakistan_Muslim_League_(Q)",
+    "founderName": "Chaudhry Shujaat Hussain",
+    "founderRole": "President / Founder",
+    "wikiFounder": "Chaudhry_Shujaat_Hussain",
+    "fallbackSummary": "Centre-right political party led by Chaudhry Shujaat Hussain, active primarily in central and southern Punjab.",
+    "note": "",
+    "candidates": [
+      {
+        "name": "Chaudhry Salik Hussain",
+        "seat": "MNA",
+        "code": "NA-64",
+        "area": "Gujrat-III (Jalalpur Jattan)",
+        "city": "Gujrat"
+      },
+      {
+        "name": "Chaudhry Shafay Hussain",
+        "seat": "MPA",
+        "code": "PP-31",
+        "area": "Gujrat-V (Kunjah & Shadiwal)",
+        "city": "Gujrat"
+      },
+      {
+        "name": "Tariq Bashir Cheema",
+        "seat": "MNA",
+        "code": "NA-165",
+        "area": "Bahawalpur-II (Yazman & Hasilpur)",
+        "city": "Bahawalpur"
+      }
+    ]
+  },
+  {
+    "id": "bnp",
+    "fileKey": "bnp",
+    "color": "#B45309",
+    "abbr": "BNP-Mengal",
+    "name": "Balochistan National Party",
+    "leader": "Akhtar Mengal",
+    "wikiParty": "Balochistan_National_Party_(Mengal)",
+    "founderName": "Akhtar Mengal",
+    "founderRole": "President / Leader",
+    "wikiFounder": "Akhtar_Mengal",
+    "fallbackSummary": "Regional Baloch nationalist political party led by Sardar Akhtar Mengal advocating provincial autonomy and resource rights.",
+    "note": "",
+    "candidates": [
+      {
+        "name": "Sardar Akhtar Mengal",
+        "seat": "MNA",
+        "code": "NA-256",
+        "area": "Khuzdar (Wadh & Zehri)",
+        "city": "Khuzdar"
+      },
+      {
+        "name": "Malik Abdul Wali Kakar",
+        "seat": "MPA",
+        "code": "PB-42",
+        "area": "Quetta-V (Sariab & Kuchlak)",
+        "city": "Quetta"
+      },
+      {
+        "name": "Agha Hassan Baloch",
+        "seat": "MNA",
+        "code": "NA-263",
+        "area": "Quetta-II (Satellite Town)",
+        "city": "Quetta"
+      }
+    ]
+  },
+  {
+    "id": "pkmap",
+    "fileKey": "pkmap",
+    "color": "#7C2D12",
+    "abbr": "PkMAP",
+    "name": "Pashtunkhwa Milli Awami Party",
+    "leader": "Mahmood Khan Achakzai",
+    "wikiParty": "Pashtunkhwa_Milli_Awami_Party",
+    "founderName": "Mahmood Khan Achakzai",
+    "founderRole": "Founder (1989)",
+    "wikiFounder": "Mahmood_Khan_Achakzai",
+    "fallbackSummary": "Pashtun nationalist and democratic party founded by Mahmood Khan Achakzai in 1989, primarily active in Balochistan and KP.",
+    "note": "",
+    "candidates": [
+      {
+        "name": "Mahmood Khan Achakzai",
+        "seat": "MNA",
+        "code": "NA-266",
+        "area": "Killa Abdullah / Chaman",
+        "city": "Chaman"
+      },
+      {
+        "name": "Nasrullah Khan Zerey",
+        "seat": "MPA",
+        "code": "PB-40",
+        "area": "Quetta-III (Hanna Urak & Zarghoon)",
+        "city": "Quetta"
+      },
+      {
+        "name": "Usman Kakar Jr.",
+        "seat": "MNA",
+        "code": "NA-251",
+        "area": "Sherani / Zhob / Killa Saifullah",
+        "city": "Zhob"
+      }
+    ]
+  },
+  {
+    "id": "sic",
+    "fileKey": "sic",
+    "color": "#0F5132",
+    "abbr": "SIC",
+    "name": "Sunni Ittehad Council",
+    "leader": "Sahibzada Hamid Raza",
+    "wikiParty": "Sunni_Ittehad_Council",
+    "founderName": "Sahibzada Hamid Raza",
+    "founderRole": "Chairman",
+    "wikiFounder": "Hamid_Raza",
+    "fallbackSummary": "Barelvi political alliance founded in 2009 and chaired by Sahibzada Hamid Raza, holding parliamentary representation.",
+    "note": "",
+    "candidates": [
+      {
+        "name": "Sahibzada Hamid Raza",
+        "seat": "MNA",
+        "code": "NA-104",
+        "area": "Faisalabad-X (Lyallpur & Madina Town)",
+        "city": "Faisalabad"
+      },
+      {
+        "name": "Zartaj Gul",
+        "seat": "MNA",
+        "code": "NA-185",
+        "area": "Dera Ghazi Khan-II (Kot Chutta)",
+        "city": "D.G. Khan"
+      },
+      {
+        "name": "Muhammad Ahmad Chattha",
+        "seat": "MNA",
+        "code": "NA-66",
+        "area": "Wazirabad (Alipur Chatha)",
+        "city": "Wazirabad"
+      }
+    ]
+  },
+  {
+    "id": "itp",
+    "fileKey": "itp",
+    "color": "#047857",
+    "abbr": "ITP",
+    "name": "Islami Tehreek Pakistan",
+    "leader": "Syed Sajid Ali Naqvi",
+    "wikiParty": "Islami_Tehreek_Pakistan",
+    "founderName": "Syed Sajid Ali Naqvi",
+    "founderRole": "Founder (2012)",
+    "wikiFounder": "Syed_Sajid_Ali_Naqvi",
+    "fallbackSummary": "Political party founded in 2012 by Syed Sajid Ali Naqvi, active across Punjab, Sindh, and Gilgit-Baltistan.",
+    "note": "",
+    "candidates": [
+      {
+        "name": "Syed Arif Hussain Kazmi",
+        "seat": "MNA",
+        "code": "NA-56",
+        "area": "Rawalpindi-V (Saddar & Satellite Town)",
+        "city": "Rawalpindi"
+      },
+      {
+        "name": "Allama Shabbir Hassan Maisami",
+        "seat": "MPA",
+        "code": "PP-141",
+        "area": "Lahore-V (Wahdat Colony & Islampura)",
+        "city": "Lahore"
+      },
+      {
+        "name": "Syed Nazir Abbas Taqvi",
+        "seat": "MPA",
+        "code": "PS-101",
+        "area": "Karachi East-V (Gulshan-e-Iqbal)",
+        "city": "Karachi"
+      }
+    ]
+  },
+  {
+    "id": "tlp",
+    "fileKey": "tlp",
+    "color": "#14532D",
+    "abbr": "TLP",
+    "name": "Tehreek-e-Labbaik Pakistan",
+    "leader": "Saad Rizvi",
+    "wikiParty": "Tehreek-e-Labbaik_Pakistan",
+    "founderName": "Khadim Hussain Rizvi",
+    "founderRole": "Founder (2015)",
+    "wikiFounder": "Khadim_Hussain_Rizvi",
+    "fallbackSummary": "Religious political party founded in 2015 by Khadim Hussain Rizvi, later led by Saad Rizvi.",
+    "candidates": [
+      {
+        "name": "Hafiz Saad Hussain Rizvi",
+        "seat": "MNA",
+        "code": "NA-129",
+        "area": "Lahore-XIII (Sabzazar & Multan Road)",
+        "city": "Lahore"
+      },
+      {
+        "name": "Mufti Qasim Fakhri",
+        "seat": "MPA",
+        "code": "PS-115",
+        "area": "Karachi South-V (Lyari & Kharadar)",
+        "city": "Karachi"
+      },
+      {
+        "name": "Peer Zaheerul Hassan Shah",
+        "seat": "MPA",
+        "code": "PP-161",
+        "area": "Lahore-XVII (Chuhng & Thokar)",
+        "city": "Lahore"
+      }
+    ]
+  }
+]

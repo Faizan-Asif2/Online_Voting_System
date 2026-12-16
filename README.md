@@ -8,7 +8,7 @@ The application provides two-step voter authentication, anonymous ballot submiss
 
 ## 📌 1. Project Overview
 
-The Online Voting System simulates a general election using dummy voter, candidate, constituency, and political party data.
+The Online Voting System simulates a Lahore-focused general election using demonstration voters and candidates while displaying **real registered Pakistani party names** from a shared catalog (`core/party_catalog.json`).
 
 Its primary objective is to provide a secure, transparent, and user-friendly digital voting experience while maintaining ballot secrecy and preventing duplicate voting.
 
@@ -175,16 +175,20 @@ The system operates through five major phases.
 
 ### Phase 1: Election Setup
 
-A management command provides an automated way to populate the database with demonstration data. The command creates one administrator, six constituencies, four parties, candidates including independents, and 60 voters. Its standard mode seeds 50 completed ballots and 10 unvoted accounts; `--live` creates 60 unvoted accounts with an upcoming election window, and `--closed` creates an ended window for results testing.
+A management command provides an automated way to populate the database with demonstration data. The command creates one administrator, six Lahore constituencies, **13 registered political parties** (the same parties shown on the home-page carousel), demonstration candidates (including independents), and 60 voters. Its standard mode seeds 50 completed ballots and 10 unvoted accounts; `--live` creates 60 unvoted accounts with an upcoming election window, and `--closed` creates an ended window for results testing.
 
-Administrators can manage voter records in Django Admin and dispatch temporary credentials from the credential page. In the current codebase, constituency, party, and candidate records are created by the demo seeder; there are no admin CRUD pages registered for these three models yet.
+**Single source for party names:** `core/party_catalog.json` is loaded by `core/party_data.py`. The seeder registers every catalog party in the database (with flag images from `static/images/parties/`), the home page builds its carousel from that catalog merged with live DB candidates, and election results use the same party abbreviations (for example PML-N, PPP, PTI).
+
+Administrators can manage voters, parties, constituencies, and candidates from **Registry** (`/dashboard/registry/`). The seeder remains the fastest way to reset a full demo dataset.
 
 The initial dataset includes:
-- 3 MNA constituencies: NA-114, NA-115, NA-116.
-- 3 MPA constituencies: PP-140, PP-141, PP-142.
-- 4 political parties.
-- Independent candidates.
-- Approximately 60 dummy voters.
+- 3 MNA constituencies: NA-114, NA-115, NA-116 (Lahore).
+- 3 MPA constituencies: PP-140, PP-141, PP-142 (Lahore).
+- 13 political parties from `core/party_catalog.json` (PML-N, PPP, PTI, JUI-F, JI, MQM-P, ANP, PML-Q, BNP-Mengal, PkMAP, SIC, ITP, TLP).
+- 24 demonstration candidates (4 per constituency) affiliated with those parties plus independents.
+- Approximately 60 voter accounts (PUCIT demo emails `bcsf24m001@pucit.edu.pk` … `bcsf24m060@pucit.edu.pk`).
+
+To change party metadata (leaders, showcase candidates, Wikipedia links) for the landing page, edit `core/party_catalog.json` and re-run `python manage.py seed_election --reset` so the database stays in sync.
 
 Supported modes:
 - `python manage.py seed_election --reset`: Seeds 50 pre-cast dual ballots (with an intentional 7–7 first-place tie in `NA-114`), 10 unvoted test voters, and an open voting window.
@@ -334,7 +338,11 @@ The application separates administrative and voter permissions.
 - HTTP-only session and CSRF cookies.
 - Reasonable session expiration.
 
-### E. Administrative Accountability
+### E. Tamper-Evident Integrity Ledger (Blockchain-Inspired)
+
+The admin **Integrity Ledger** (`/dashboard/integrity/`) stores an append-only **SHA-256 hash chain**: each block links to the previous block’s hash. Anonymous ballot records and schedule audit events are written to this ledger. An administrator can **re-verify** the chain; editing old rows breaks verification. This is a **single-node** demonstration ledger (not a distributed public blockchain or cryptocurrency network).
+
+### F. Administrative Accountability
 
 Every election schedule modification generates an audit record containing:
 - Administrator information.
@@ -536,7 +544,7 @@ The current project is organized into four Django apps:
 Online_Voting_System/
 ├── manage.py
 ├── config/                 # settings, root URLs, ASGI/WSGI entry points
-├── core/                   # constituencies, parties, candidates, election schedule
+├── core/                   # constituencies, parties, candidates, election schedule, party_catalog.json
 ├── accounts/               # voter accounts, OTP authentication, credential dispatch
 ├── voting/                 # ballot, anonymous votes, receipts, seed command
 ├── dashboard/              # access decorators, turnout, schedule audit, results services

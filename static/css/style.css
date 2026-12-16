@@ -84,6 +84,9 @@
     --space-12: 48px;
     --space-16: 64px;
 
+    /* Page horizontal gutter (standard 16px) */
+    --page-gutter: var(--space-4);
+
     /* Radii & Shadows */
     --radius-card: 12px;
     --radius-control: 10px;
@@ -178,12 +181,13 @@ code, .mono {
     box-shadow: var(--focus-ring);
 }
 
-/* Layout Container (1440px desktop max-width with generous margins, 24px gutters) */
+/* Layout container — full width with standard side gutters only */
 .app-container {
     width: 100%;
-    max-width: 1280px;
-    margin: 0 auto;
-    padding: 0 var(--space-6);
+    max-width: none;
+    margin: 0;
+    padding-left: var(--page-gutter);
+    padding-right: var(--page-gutter);
 }
 
 .app-main {
@@ -210,10 +214,15 @@ code, .mono {
 
 .top-nav-inner {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-4);
+    gap: var(--space-3);
     min-height: 68px;
+}
+
+.top-nav-collapse {
+    width: 100%;
 }
 
 .brand-link {
@@ -223,6 +232,8 @@ code, .mono {
     text-decoration: none;
     color: var(--color-ink);
     min-height: 44px;
+    flex: 0 1 auto;
+    min-width: 0;
 }
 
 .brand-crest {
@@ -256,13 +267,15 @@ code, .mono {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    min-width: 0;
 }
 
 .nav-link {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    flex-shrink: 0;
     min-height: 44px;
     padding: 0 var(--space-3);
     border-radius: var(--radius-control);
@@ -270,6 +283,7 @@ code, .mono {
     color: var(--color-slate-700);
     font-size: var(--text-small);
     font-weight: 600;
+    white-space: nowrap;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
@@ -286,7 +300,9 @@ code, .mono {
 .nav-actions {
     display: flex;
     align-items: center;
+    flex-wrap: nowrap;
     gap: var(--space-2);
+    flex-shrink: 0;
 }
 
 .user-chip {
@@ -299,10 +315,19 @@ code, .mono {
     border: 1px solid var(--color-border);
     font-size: var(--text-caption);
     color: var(--color-slate-700);
+    max-width: min(14rem, 38vw);
 }
 
 .user-chip strong {
     color: var(--color-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.user-chip .mono {
+    display: none;
+    font-family: var(--font-mono);
 }
 
 .nav-toggle {
@@ -401,6 +426,12 @@ code, .mono {
 
 .civic-btn-block {
     width: 100%;
+}
+
+.civic-btn-sm {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: var(--text-caption);
 }
 
 /* Cards & Surfaces */
@@ -800,14 +831,83 @@ code, .mono {
     gap: var(--space-4);
 }
 
+/* Desktop / tablet: single-row header (brand | links | actions) */
+@media (min-width: 901px) {
+    .nav-toggle {
+        display: none;
+    }
+
+    .top-nav-inner {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: var(--space-3);
+    }
+
+    .top-nav-collapse {
+        display: flex;
+        flex: 1 1 0;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--space-3);
+        min-width: 0;
+        flex-wrap: nowrap;
+        width: auto;
+    }
+
+    .nav-links {
+        flex: 1 1 auto;
+        justify-content: flex-end;
+        min-width: 0;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .nav-links::-webkit-scrollbar {
+        display: none;
+    }
+
+    .nav-actions {
+        flex: 0 0 auto;
+    }
+
+    .user-chip {
+        max-width: none;
+    }
+
+    .user-chip .mono {
+        display: inline;
+    }
+
+    .brand-text-sub {
+        display: none;
+    }
+}
+
+@media (min-width: 1180px) {
+    .nav-links {
+        justify-content: center;
+    }
+
+    .brand-text-sub {
+        display: block;
+    }
+}
+
 /* Responsive Breakpoints (Tablet 768px & Mobile 390px) */
 @media (max-width: 900px) {
     .nav-toggle {
         display: inline-flex;
+        margin-left: auto;
     }
 
     .top-nav-collapse {
         display: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-3);
         width: 100%;
         padding-bottom: var(--space-4);
         border-top: 1px solid var(--color-border);
@@ -816,31 +916,42 @@ code, .mono {
 
     .top-nav-collapse.is-open {
         display: flex;
+    }
+
+    .brand-link {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .nav-links {
         flex-direction: column;
         align-items: stretch;
-        gap: var(--space-3);
+        flex-wrap: nowrap;
+        width: 100%;
     }
 
-    .top-nav-inner {
-        flex-wrap: wrap;
-    }
-
-    .nav-links,
     .nav-actions {
         flex-direction: column;
         align-items: stretch;
+        width: 100%;
     }
 
     .user-chip {
         justify-content: center;
+        max-width: none;
+    }
+
+    .user-chip .mono {
+        display: inline;
+    }
+
+    .nav-link {
+        font-size: var(--text-small);
+        padding: 0 var(--space-3);
     }
 }
 
 @media (max-width: 640px) {
-    .app-container {
-        padding: 0 var(--space-4);
-    }
-
     .app-main {
         padding-top: var(--space-6);
     }

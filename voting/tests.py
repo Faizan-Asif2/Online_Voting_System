@@ -24,7 +24,10 @@ class DualBallotVotingTests(TestCase):
         self.pp2 = Constituency.objects.create(
             code='PP-141', name='Lahore-V', city='Lahore', seat_type=SeatType.MPA
         )
-        self.party = Party.objects.create(name='Pakistan Civic League', abbreviation='PCL')
+        self.party = Party.objects.create(
+            name='Pakistan Muslim League-Nawaz',
+            abbreviation='PML-N',
+        )
 
         self.cand_na1 = Candidate.objects.create(
             full_name='NA1 Candidate', party=self.party, constituency=self.na1
@@ -175,7 +178,11 @@ class SeedElectionCommandTests(TestCase):
 
         self.assertEqual(Constituency.objects.filter(seat_type=SeatType.MNA).count(), 3)
         self.assertEqual(Constituency.objects.filter(seat_type=SeatType.MPA).count(), 3)
-        self.assertEqual(Party.objects.count(), 4)
+        from core.party_data import PARTY_CATALOG
+
+        self.assertEqual(Party.objects.count(), len(PARTY_CATALOG))
+        self.assertTrue(Party.objects.filter(abbreviation='PML-N').exists())
+        self.assertTrue(Party.objects.filter(abbreviation='PTI').exists())
         self.assertEqual(Candidate.objects.count(), 24)
         self.assertEqual(Voter.objects.filter(is_staff=True).count(), 1)
         self.assertEqual(Voter.objects.filter(is_staff=False).count(), 60)

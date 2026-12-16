@@ -7,25 +7,60 @@ from accounts.models import Voter
 from core.models import Candidate, Constituency, Party, SeatType
 
 
-class ConstituencyForm(forms.ModelForm):
+def _apply_civic_field_widgets(form):
+    """Match registry add/edit forms to global civic-input / civic-select styles."""
+    text_widgets = (
+        forms.TextInput,
+        forms.EmailInput,
+        forms.PasswordInput,
+        forms.NumberInput,
+        forms.DateInput,
+        forms.DateTimeInput,
+        forms.URLInput,
+    )
+    for field in form.fields.values():
+        widget = field.widget
+        if isinstance(widget, forms.CheckboxInput):
+            widget.attrs.setdefault('class', 'civic-input')
+            continue
+        if isinstance(widget, forms.Select):
+            widget.attrs.setdefault('class', 'civic-select')
+            continue
+        if isinstance(widget, forms.FileInput):
+            widget.attrs.setdefault('class', 'civic-input')
+            continue
+        if isinstance(widget, text_widgets):
+            widget.attrs.setdefault('class', 'civic-input')
+            continue
+        if isinstance(widget, forms.Textarea):
+            widget.attrs.setdefault('class', 'civic-textarea')
+
+
+class RegistryModelForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _apply_civic_field_widgets(self)
+
+
+class ConstituencyForm(RegistryModelForm):
     class Meta:
         model = Constituency
         fields = ('code', 'name', 'city', 'seat_type')
 
 
-class PartyForm(forms.ModelForm):
+class PartyForm(RegistryModelForm):
     class Meta:
         model = Party
         fields = ('name', 'abbreviation', 'symbol_image')
 
 
-class CandidateForm(forms.ModelForm):
+class CandidateForm(RegistryModelForm):
     class Meta:
         model = Candidate
         fields = ('full_name', 'party', 'constituency', 'photo')
 
 
-class VoterForm(forms.ModelForm):
+class VoterForm(RegistryModelForm):
     initial_password = forms.CharField(
         required=False,
         strip=False,
@@ -39,6 +74,7 @@ class VoterForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['initial_password'].widget.attrs.setdefault('class', 'civic-input')
         self.fields['mna_constituency'].queryset = Constituency.objects.filter(seat_type=SeatType.MNA)
         self.fields['mpa_constituency'].queryset = Constituency.objects.filter(seat_type=SeatType.MPA)
         if self.instance.pk:

@@ -3,10 +3,68 @@
 {% block content %}
 {% include 'dashboard/registry/_styles.html' %}
 <div class="registry-wrap">
-    <div class="registry-head"><h1>Candidates</h1><div class="registry-actions"><a class="civic-btn civic-btn-secondary" href="{% url 'registry_home' %}">Registry</a><a class="civic-btn civic-btn-primary" href="{% url 'registry_candidate_add' %}">Add candidate</a></div></div>
-    <form method="get" class="registry-card registry-actions"><label for="constituency-filter">Filter constituency</label><select id="constituency-filter" name="constituency"><option value="">All constituencies</option>{% for item in constituencies %}<option value="{{ item.pk }}" {% if selected_constituency == item.pk|stringformat:'s' %}selected{% endif %}>{{ item.code }} — {{ item.name }}</option>{% endfor %}</select><button class="civic-btn civic-btn-secondary" type="submit">Filter</button><a href="{% url 'registry_candidates' %}">Clear</a></form>
-    <section class="registry-card registry-table-wrap"><table class="registry-table"><thead><tr><th>Name</th><th>Party</th><th>Constituency</th><th>Seat</th><th>Actions</th></tr></thead><tbody>
-        {% for item in candidates %}<tr><td>{{ item.full_name }}</td><td>{{ item.party_label }}</td><td>{{ item.constituency.code }}</td><td>{{ item.seat_type }}</td><td><div class="registry-actions"><a href="{% url 'registry_candidate_edit' item.pk %}">Edit</a><a href="{% url 'registry_candidate_delete' item.pk %}">Delete</a></div></td></tr>{% empty %}<tr><td colspan="5">No candidates match this filter.</td></tr>{% endfor %}
-    </tbody></table></section>
+    <div class="registry-head">
+        <div class="registry-head-main">
+            {% include 'dashboard/registry/_back_hub.html' %}
+            <h1>Candidates</h1>
+        </div>
+        <div class="registry-toolbar">
+            <a class="civic-btn civic-btn-primary" href="{% url 'registry_candidate_add' %}">Add candidate</a>
+        </div>
+    </div>
+
+    <form method="get" class="registry-card registry-filter">
+        <div class="registry-filter-grid">
+            <div class="civic-field" style="margin:0;">
+                <label class="civic-label" for="constituency-filter">Constituency</label>
+                <select id="constituency-filter" class="civic-select" name="constituency">
+                    <option value="">All constituencies</option>
+                    {% for item in constituencies %}
+                    <option value="{{ item.pk }}" {% if selected_constituency == item.pk|stringformat:'s' %}selected{% endif %}>{{ item.code }} — {{ item.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="registry-filter-actions">
+            <button class="civic-btn civic-btn-primary" type="submit">Apply filter</button>
+            <a class="civic-btn civic-btn-secondary" href="{% url 'registry_candidates' %}">Clear</a>
+        </div>
+    </form>
+
+    <section class="registry-card registry-card--flush">
+        <div class="civic-table-wrap">
+            <table class="civic-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Party</th>
+                        <th>Constituency</th>
+                        <th>Seat</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in candidates %}
+                    <tr>
+                        <td>{{ item.full_name }}</td>
+                        <td>{{ item.party_label }}</td>
+                        <td>{{ item.constituency.code }}</td>
+                        <td>{{ item.seat_type }}</td>
+                        <td>
+                            <div class="registry-row-actions">
+                                <a href="{% url 'registry_candidate_edit' item.pk %}" class="civic-btn civic-btn-secondary civic-btn-sm">Edit</a>
+                                <a href="{% url 'registry_candidate_delete' item.pk %}" class="civic-btn civic-btn-danger civic-btn-sm">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="registry-empty">No candidates match this filter.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
 {% endblock %}

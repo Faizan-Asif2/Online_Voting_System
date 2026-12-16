@@ -3,19 +3,36 @@
 {% block content %}
 {% include 'dashboard/registry/_styles.html' %}
 <div class="registry-wrap">
-    <div class="registry-head"><h1>{{ title }}</h1><a class="civic-btn civic-btn-secondary" href="{% url back_url %}">Back to list</a></div>
+    <div class="registry-head">
+        <div class="registry-head-main">
+            <a href="{% url back_url %}" class="registry-back-link">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                Back to list
+            </a>
+            <h1>{{ title }}</h1>
+        </div>
+    </div>
     <section class="registry-card registry-form">
         <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
             {% for field in form %}
-                <p>
-                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <div class="civic-field">
+                {% if field.field.widget.input_type == 'checkbox' %}
+                <label class="civic-label" style="display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;">
                     {{ field }}
-                    {% if field.help_text %}<small class="registry-muted">{{ field.help_text }}</small>{% endif %}
-                    {% for error in field.errors %}<span class="registry-error">{{ error }}</span>{% endfor %}
-                </p>
+                    <span>{{ field.label }}</span>
+                </label>
+                {% else %}
+                <label class="civic-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% endif %}
+                {% if field.help_text %}<span class="civic-help">{{ field.help_text }}</span>{% endif %}
+                {% for error in field.errors %}<span class="civic-field-error">{{ error }}</span>{% endfor %}
+            </div>
             {% endfor %}
-            {% for error in form.non_field_errors %}<p class="registry-error">{{ error }}</p>{% endfor %}
+            {% for error in form.non_field_errors %}<p class="civic-error-box">{{ error }}</p>{% endfor %}
             <button class="civic-btn civic-btn-primary" type="submit">Save</button>
         </form>
     </section>

@@ -3,15 +3,110 @@
 {% block content %}
 {% include 'dashboard/registry/_styles.html' %}
 <div class="registry-wrap">
-    <div class="registry-head"><h1>Voters</h1><div class="registry-actions"><a class="civic-btn civic-btn-secondary" href="{% url 'registry_home' %}">Registry</a><a class="civic-btn civic-btn-primary" href="{% url 'registry_voter_add' %}">Add voter</a></div></div>
-    <form method="get" class="registry-card registry-actions">
-        <label for="voter-query">Search</label><input id="voter-query" name="q" value="{{ query }}" placeholder="Name, CNIC, or email">
-        <label for="voter-constituency">Constituency</label><select id="voter-constituency" name="constituency"><option value="">All</option>{% for item in constituencies %}<option value="{{ item.pk }}" {% if selected_constituency == item.pk|stringformat:'s' %}selected{% endif %}>{{ item.code }}</option>{% endfor %}</select>
-        <label for="voter-status">Status</label><select id="voter-status" name="status"><option value="">All</option><option value="active" {% if status == 'active' %}selected{% endif %}>Active</option><option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option><option value="voted" {% if status == 'voted' %}selected{% endif %}>Voted both seats</option><option value="unvoted" {% if status == 'unvoted' %}selected{% endif %}>Not voted</option></select>
-        <button class="civic-btn civic-btn-secondary" type="submit">Apply</button>
+    <div class="registry-head">
+        <div class="registry-head-main">
+            {% include 'dashboard/registry/_back_hub.html' %}
+            <h1>Voters</h1>
+        </div>
+        <div class="registry-toolbar">
+            <a class="civic-btn civic-btn-primary" href="{% url 'registry_voter_add' %}">Add voter</a>
+        </div>
+    </div>
+
+    <form method="get" class="registry-card registry-filter">
+        <div class="registry-filter-grid">
+            <div class="civic-field" style="margin:0;">
+                <label class="civic-label" for="voter-query">Search</label>
+                <input id="voter-query" class="civic-input" type="search" name="q" value="{{ query }}" placeholder="Name, CNIC, or email" autocomplete="off">
+            </div>
+            <div class="civic-field" style="margin:0;">
+                <label class="civic-label" for="voter-constituency">Constituency</label>
+                <select id="voter-constituency" class="civic-select" name="constituency">
+                    <option value="">All constituencies</option>
+                    {% for item in constituencies %}
+                    <option value="{{ item.pk }}" {% if selected_constituency == item.pk|stringformat:'s' %}selected{% endif %}>{{ item.code }} — {{ item.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="civic-field" style="margin:0;">
+                <label class="civic-label" for="voter-status">Status</label>
+                <select id="voter-status" class="civic-select" name="status">
+                    <option value="">All statuses</option>
+                    <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+                    <option value="voted" {% if status == 'voted' %}selected{% endif %}>Voted both seats</option>
+                    <option value="unvoted" {% if status == 'unvoted' %}selected{% endif %}>Not voted</option>
+                </select>
+            </div>
+        </div>
+        <div class="registry-filter-actions">
+            <button class="civic-btn civic-btn-primary" type="submit">Apply filters</button>
+            <a class="civic-btn civic-btn-secondary" href="{% url 'registry_voters' %}">Clear</a>
+        </div>
     </form>
-    <section class="registry-card registry-table-wrap"><table class="registry-table"><thead><tr><th>Name</th><th>CNIC</th><th>Email</th><th>MNA</th><th>MPA</th><th>Voting status</th><th>Account</th><th>Actions</th></tr></thead><tbody>
-        {% for item in voters %}<tr><td>{{ item.full_name }}</td><td>{{ item.cnic }}</td><td>{{ item.email }}</td><td>{{ item.mna_constituency.code|default:'—' }} · {% if item.has_voted_mna %}voted{% else %}pending{% endif %}</td><td>{{ item.mpa_constituency.code|default:'—' }} · {% if item.has_voted_mpa %}voted{% else %}pending{% endif %}</td><td>{% if item.has_voted %}Ballot complete{% elif item.has_voted_mna or item.has_voted_mpa %}Partial{% else %}Not voted{% endif %}</td><td>{% if item.is_active %}Active{% else %}Inactive{% endif %}</td><td><div class="registry-actions"><a href="{% url 'registry_voter_edit' item.pk %}">Edit</a><form method="post" action="{% url 'registry_voter_toggle_active' item.pk %}">{% csrf_token %}<button type="submit">{% if item.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>{% if not item.has_voted_mna and not item.has_voted_mpa %}<a href="{% url 'registry_voter_delete' item.pk %}">Delete</a>{% endif %}</div></td></tr>{% empty %}<tr><td colspan="8">No voters match these filters.</td></tr>{% endfor %}
-    </tbody></table></section>
+
+    <section class="registry-card registry-card--flush">
+        <div class="civic-table-wrap">
+            <table class="civic-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>CNIC</th>
+                        <th>Email</th>
+                        <th>MNA</th>
+                        <th>MPA</th>
+                        <th>Voting status</th>
+                        <th>Account</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in voters %}
+                    <tr>
+                        <td>{{ item.full_name }}</td>
+                        <td class="mono">{{ item.cnic }}</td>
+                        <td>{{ item.email }}</td>
+                        <td>{{ item.mna_constituency.code|default:'—' }} · {% if item.has_voted_mna %}voted{% else %}pending{% endif %}</td>
+                        <td>{{ item.mpa_constituency.code|default:'—' }} · {% if item.has_voted_mpa %}voted{% else %}pending{% endif %}</td>
+                        <td>
+                            {% if item.has_voted %}
+                            <span class="civic-badge badge-open">Ballot complete</span>
+                            {% elif item.has_voted_mna or item.has_voted_mpa %}
+                            <span class="civic-badge badge-tie">Partial</span>
+                            {% else %}
+                            <span class="civic-badge badge-closed">Not voted</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.is_active %}
+                            <span class="civic-badge badge-open">Active</span>
+                            {% else %}
+                            <span class="civic-badge badge-closed">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="registry-row-actions">
+                                <a href="{% url 'registry_voter_edit' item.pk %}" class="civic-btn civic-btn-secondary civic-btn-sm">Edit</a>
+                                <form method="post" action="{% url 'registry_voter_toggle_active' item.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="civic-btn civic-btn-ghost civic-btn-sm">
+                                        {% if item.is_active %}Deactivate{% else %}Activate{% endif %}
+                                    </button>
+                                </form>
+                                {% if not item.has_voted_mna and not item.has_voted_mpa %}
+                                <a href="{% url 'registry_voter_delete' item.pk %}" class="civic-btn civic-btn-danger civic-btn-sm">Delete</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="registry-empty">No voters match these filters.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
 {% endblock %}

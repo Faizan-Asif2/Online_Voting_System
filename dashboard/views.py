@@ -7,7 +7,8 @@ from accounts.models import Voter
 from core.models import Constituency, ElectionConfig, SeatType
 from dashboard.forms import ElectionScheduleForm
 from dashboard.decorators import admin_required, results_open_required, voter_required
-from dashboard.models import AuditLog
+from dashboard.integrity_chain import append_integrity_block, verify_integrity_chain
+from dashboard.models import AuditLog, IntegrityBlock
 from dashboard.services import get_assembly_results, get_constituency_results
 
 
@@ -51,12 +52,22 @@ def admin_dashboard(request):
                     config.end_time = end_time
                     config.is_active = is_active
                     config.save()
-                    AuditLog.objects.create(
+                    audit = AuditLog.objects.create(
                         admin_user=request.user,
                         action='update_election_schedule',
                         old_value=old_value,
                         new_value=new_value,
                         reason=reason,
+                    )
+                    append_integrity_block(
+                        'admin_audit',
+                        {
+                            'audit_id': audit.pk,
+                            'action': audit.action,
+                            'old_value': old_value,
+                            'new_value': new_value,
+                            'admin_cnic': request.user.cnic,
+                        },
                     )
                 messages.success(request, 'Election schedule updated and recorded in the audit log.')
                 return redirect('admin_dashboard')
@@ -101,6 +112,28 @@ def admin_dashboard(request):
 @admin_required
 def audit_log(request):
     return render(request, 'dashboard/audit_log.html', {'audit_logs': AuditLog.objects.all()})
+
+
+@admin_required
+def integrity_ledger(request):
+    is_valid, status_message, block_count = verify_integrity_chain()
+    if request.method == 'POST' and request.POST.get('action') == 'verify':
+        messages.info(request, status_message)
+        return redirect('integrity_ledger')
+
+    blocks = IntegrityBlock.objects.order_by('-sequence')[:25]
+    tip_hash = IntegrityBlock.objects.order_by('-sequence').values_list('block_hash', flat=True).first()
+    return render(
+        request,
+        'dashboard/integrity_ledger.html',
+        {
+            'blocks': blocks,
+            'block_count': block_count,
+            'chain_valid': is_valid,
+            'status_message': status_message,
+            'tip_hash': tip_hash or '',
+        },
+    )
 
 
 @admin_required

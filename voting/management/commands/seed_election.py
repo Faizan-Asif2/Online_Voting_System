@@ -4,9 +4,14 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from django.conf import settings
+from django.core.files import File
+
 from accounts.models import EmailOTP, Voter
 from core.models import Candidate, Constituency, ElectionConfig, Party, SeatType
-from dashboard.models import AuditLog
+from core.party_data import PARTY_CATALOG
+from dashboard.integrity_chain import append_integrity_block
+from dashboard.models import AuditLog, IntegrityBlock
 from voting.models import Vote, VoteReceipt
 
 
@@ -54,6 +59,14 @@ class Command(BaseCommand):
             if not live:
                 self._cast_seed_votes(voters, candidates_by_code)
             config = self._create_election_config(closed=closed, live=live)
+            append_integrity_block(
+                'election_genesis',
+                {
+                    'title': config.title,
+                    'start': config.start_time.isoformat(),
+                    'end': config.end_time.isoformat(),
+                },
+            )
 
         self.stdout.write(self.style.SUCCESS('Election demonstration data seeded successfully!'))
         self.stdout.write('')
@@ -84,6 +97,7 @@ class Command(BaseCommand):
         VoteReceipt.objects.all().delete()
         EmailOTP.objects.all().delete()
         AuditLog.objects.all().delete()
+        IntegrityBlock.objects.all().delete()
         Candidate.objects.all().delete()
         Voter.objects.all().delete()
         Party.objects.all().delete()
@@ -115,54 +129,57 @@ class Command(BaseCommand):
         return result
 
     def _create_parties(self):
-        specs = [
-            ('Pakistan Civic League', 'PCL'),
-            ('United Democratic Front', 'UDF'),
-            ('National Reform Party', 'NRP'),
-            ('Green Future Alliance', 'GFA'),
-        ]
-        return {
-            abbr: Party.objects.create(name=name, abbreviation=abbr)
-            for name, abbr in specs
-        }
+        """Create registered parties from core/party_catalog.json (same list as the home page)."""
+        result = {}
+        symbol_dir = settings.BASE_DIR / 'static' / 'images' / 'parties'
+        for entry in PARTY_CATALOG:
+            party = Party.objects.create(name=entry['name'], abbreviation=entry['abbr'])
+            file_key = entry.get('fileKey') or entry.get('id', '')
+            symbol_path = symbol_dir / f'{file_key}.png'
+            if symbol_path.exists():
+                with symbol_path.open('rb') as symbol_file:
+                    party.symbol_image.save(f'{file_key}.png', File(symbol_file), save=True)
+            result[entry['abbr']] = party
+        return result
 
     def _create_candidates(self, constituencies, parties):
+        # Lahore demonstration constituencies — real party labels from the shared catalog.
         roster = {
             'NA-114': [
-                ('Tariq Mahmood', 'PCL'),
-                ('Sadia Qureshi', 'UDF'),
-                ('Kamran Siddiqui', 'NRP'),
-                ('Bilal Rasheed', None),
+                ('Khawaja Saad Rafique', 'PML-N'),
+                ('Hamza Shehbaz', 'PPP'),
+                ('Yasmin Rashid', 'PTI'),
+                ('Arslan Cheema', None),
             ],
             'NA-115': [
-                ('Ayesha Nawaz', 'PCL'),
-                ('Hamza Farooq', 'UDF'),
-                ('Zainab Tariq', 'GFA'),
+                ('Maryam Nawaz', 'PML-N'),
+                ('Salman Akram Raja', 'PTI'),
+                ('Liaqat Baloch', 'JI'),
                 ('Usman Khalid', None),
             ],
             'NA-116': [
-                ('Faisal Javed', 'UDF'),
-                ('Nadia Hussain', 'NRP'),
-                ('Imran Raza', 'GFA'),
-                ('Salman Akram', None),
+                ('Shehbaz Sharif', 'PML-N'),
+                ('Raja Pervaiz Ashraf', 'PPP'),
+                ('Barrister Gohar Ali Khan', 'PTI'),
+                ('Noman Ashraf', None),
             ],
             'PP-140': [
-                ('Adnan Malik', 'PCL'),
-                ('Hina Bukhari', 'UDF'),
-                ('Waqar Ahmed', 'NRP'),
+                ('Hamza Shehbaz', 'PML-N'),
+                ('Saeed Ghani', 'PPP'),
+                ('Hafiz Saad Hussain Rizvi', 'TLP'),
                 ('Farhan Butt', None),
             ],
             'PP-141': [
-                ('Mahnoor Ali', 'GFA'),
-                ('Saadullah Khan', 'PCL'),
-                ('Rizwan Haider', 'UDF'),
-                ('Noman Ashraf', None),
+                ('Maryam Nawaz', 'PML-N'),
+                ('Murad Ali Shah', 'PPP'),
+                ('Hafiz Naeem ur Rehman', 'JI'),
+                ('Kiran Shahzad', None),
             ],
             'PP-142': [
                 ('Arslan Cheema', None),
-                ('Zubair Ansari', 'NRP'),
-                ('Kiran Shahzad', 'GFA'),
-                ('Danish Iqbal', 'PCL'),
+                ('Allama Shabbir Hassan Maisami', 'ITP'),
+                ('Peer Zaheerul Hassan Shah', 'TLP'),
+                ('Danish Iqbal', 'PML-N'),
             ],
         }
         candidates_by_code = {}
@@ -329,6 +346,15 @@ class Command(BaseCommand):
                 has_voted_mna=True,
                 has_voted_mpa=True,
                 voted_at=now - timedelta(minutes=60 - idx),
+            )
+            append_integrity_block(
+                'anonymous_ballot',
+                {
+                    'receipt_code': f'VOTE-SEED-{idx:04d}',
+                    'mna': {'constituency': mna_code, 'candidate_id': mna_candidate.pk},
+                    'mpa': {'constituency': mpa_code, 'candidate_id': mpa_candidate.pk},
+                    'seed': True,
+                },
             )
 
         Vote.objects.bulk_create(votes_to_create)

@@ -3,14 +3,24 @@
 {% block content %}
 {% include 'dashboard/registry/_styles.html' %}
 <div class="registry-wrap">
-    <h1>{{ title }}</h1>
+    <div class="registry-head">
+        <div class="registry-head-main">
+            <a href="{% url back_url %}" class="registry-back-link">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                Back to list
+            </a>
+            <h1>{{ title }}</h1>
+        </div>
+    </div>
     <section class="registry-card">
         <p>Confirm deletion of <strong>{{ object }}</strong>?</p>
-        <p>{{ warning }}</p>
-        <form method="post">
+        <p class="registry-muted">{{ warning }}</p>
+        <form method="post" class="registry-toolbar" style="margin-top:var(--space-4);">
             {% csrf_token %}
-            <button class="civic-btn civic-btn-primary" type="submit">Confirm delete</button>
-            <a class="civic-btn civic-btn-secondary" href="{% url back_url %}">Cancel</a>
+            <button class="civic-btn civic-btn-danger" type="submit">Confirm delete</button>
+            <a class="civic-btn civic-btn-secondary" href="{% url back_url %}">Keep record</a>
         </form>
     </section>
 </div>

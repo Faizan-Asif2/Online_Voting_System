@@ -3,9 +3,56 @@
 {% block content %}
 {% include 'dashboard/registry/_styles.html' %}
 <div class="registry-wrap">
-    <div class="registry-head"><h1>Constituencies</h1><div class="registry-actions"><a class="civic-btn civic-btn-secondary" href="{% url 'registry_home' %}">Registry</a><a class="civic-btn civic-btn-primary" href="{% url 'registry_constituency_add' %}">Add constituency</a></div></div>
-    <section class="registry-card registry-table-wrap"><table class="registry-table"><thead><tr><th>Code</th><th>Name</th><th>City</th><th>Seat</th><th>Candidates</th><th>MNA voters</th><th>MPA voters</th><th>Actions</th></tr></thead><tbody>
-        {% for item in constituencies %}<tr><td>{{ item.code }}</td><td>{{ item.name }}</td><td>{{ item.city }}</td><td>{{ item.get_seat_type_display }}</td><td>{{ item.candidate_count }}</td><td>{{ item.mna_voter_count }}</td><td>{{ item.mpa_voter_count }}</td><td><div class="registry-actions"><a href="{% url 'registry_constituency_edit' item.pk %}">Edit</a><a href="{% url 'registry_constituency_delete' item.pk %}">Delete</a></div></td></tr>{% empty %}<tr><td colspan="8">No constituencies registered.</td></tr>{% endfor %}
-    </tbody></table></section>
+    <div class="registry-head">
+        <div class="registry-head-main">
+            {% include 'dashboard/registry/_back_hub.html' %}
+            <h1>Constituencies</h1>
+        </div>
+        <div class="registry-toolbar">
+            <a class="civic-btn civic-btn-primary" href="{% url 'registry_constituency_add' %}">Add constituency</a>
+        </div>
+    </div>
+
+    <section class="registry-card registry-card--flush">
+        <div class="civic-table-wrap">
+            <table class="civic-table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Name</th>
+                        <th>City</th>
+                        <th>Seat</th>
+                        <th>Candidates</th>
+                        <th>MNA voters</th>
+                        <th>MPA voters</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in constituencies %}
+                    <tr>
+                        <td class="mono">{{ item.code }}</td>
+                        <td>{{ item.name }}</td>
+                        <td>{{ item.city }}</td>
+                        <td>{{ item.get_seat_type_display }}</td>
+                        <td class="tabular">{{ item.candidate_count }}</td>
+                        <td class="tabular">{{ item.mna_voter_count }}</td>
+                        <td class="tabular">{{ item.mpa_voter_count }}</td>
+                        <td>
+                            <div class="registry-row-actions">
+                                <a href="{% url 'registry_constituency_edit' item.pk %}" class="civic-btn civic-btn-secondary civic-btn-sm">Edit</a>
+                                <a href="{% url 'registry_constituency_delete' item.pk %}" class="civic-btn civic-btn-danger civic-btn-sm">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="registry-empty">No constituencies registered.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
 {% endblock %}

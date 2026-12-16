@@ -13,8 +13,27 @@ from voting.models import Vote, VoteReceipt
 
 try:
     from dashboard.decorators import voter_required, voting_open_required
+    from dashboard.integrity_chain import append_integrity_block, ledger_block_for_receipt
 except ImportError:
     from accounts.decorators import voter_required, voting_open_required
+
+    def append_integrity_block(*args, **kwargs):
+        return None
+
+    def ledger_block_for_receipt(*args, **kwargs):
+        return None
+
+
+def _ledger_context_for_receipt(request, receipt_code):
+    sequence = request.session.get('last_ledger_sequence')
+    block_hash = request.session.get('last_ledger_hash')
+    block = ledger_block_for_receipt(receipt_code) if receipt_code else None
+    if block:
+        sequence = block.sequence
+        block_hash = block.block_hash
+    if sequence is None:
+        return None
+    return {'sequence': sequence, 'block_hash': block_hash or ''}
 
 RECEIPT_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
@@ -177,8 +196,19 @@ def ballot_view(request):
                 mna_constituency=mna_const,
                 mpa_constituency=mpa_const,
             )
+            ledger_block = append_integrity_block(
+                'anonymous_ballot',
+                {
+                    'receipt_code': receipt.receipt_code,
+                    'mna': {'constituency': mna_const.code, 'candidate_id': mna_id},
+                    'mpa': {'constituency': mpa_const.code, 'candidate_id': mpa_id},
+                },
+            )
 
         request.session['last_receipt_code'] = receipt.receipt_code
+        if ledger_block:
+            request.session['last_ledger_sequence'] = ledger_block.sequence
+            request.session['last_ledger_hash'] = ledger_block.block_hash
         messages.success(request, 'Your dual ballot (MNA & MPA) has been securely cast.')
         return redirect('vote_receipt')
 
@@ -221,6 +251,7 @@ def vote_receipt_view(request):
         {
             'voter': voter,
             'receipt': receipt,
+            'ledger': _ledger_context_for_receipt(request, receipt_code),
             'config': config,
             'results_url': results_url,
             'results_available': bool(config and config.is_after_end() and results_url),
@@ -264,6 +295,15 @@ def download_receipt_view(request):
         f'MNA Constituency : {receipt.mna_constituency.code} - {receipt.mna_constituency.name}',
         f'MPA Constituency : {receipt.mpa_constituency.code} - {receipt.mpa_constituency.name}',
         '',
+    ]
+    ledger = _ledger_context_for_receipt(request, receipt_code)
+    if ledger:
+        lines.extend([
+            f'Integrity Ledger : Block #{ledger["sequence"]}',
+            f'Block Hash (SHA-256): {ledger["block_hash"]}',
+            '',
+        ])
+    lines.extend([
         '------------------------------------------------------------',
         'BALLOT SECRECY NOTICE:',
         'Your MNA and MPA votes were recorded anonymously.',
@@ -271,7 +311,7 @@ def download_receipt_view(request):
         'candidates you selected.',
         '============================================================',
         '',
-    ]
+    ])
 
     response = HttpResponse('\n'.join(lines), content_type='text/plain; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="vote-receipt-{receipt.receipt_code}.txt"'

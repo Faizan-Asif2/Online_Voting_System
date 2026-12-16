@@ -15,7 +15,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261214">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=20261217d">
 </head>
 <body>
     <header class="top-nav">
@@ -41,7 +41,7 @@
                 </svg>
             </button>
 
-            <div class="top-nav-collapse" id="primaryNavCollapse" style="display:flex; align-items:center; gap:var(--space-4); flex:1; justify-content:flex-end;">
+            <div class="top-nav-collapse" id="primaryNavCollapse">
                 <nav class="nav-links" aria-label="Primary navigation">
                     {% if user.is_authenticated %}
                         {% if user.is_staff or user.is_superuser %}
@@ -49,6 +49,7 @@
                             <a href="{% url 'admin_results' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_results' %}is-active{% endif %}">Results</a>
                             <a href="{% url 'credential_dispatch' %}" class="nav-link {% if request.resolver_match.url_name == 'credential_dispatch' %}is-active{% endif %}">Credentials</a>
                             <a href="{% url 'audit_log' %}" class="nav-link {% if request.resolver_match.url_name == 'audit_log' %}is-active{% endif %}">Audit Log</a>
+                            <a href="{% url 'integrity_ledger' %}" class="nav-link {% if request.resolver_match.url_name == 'integrity_ledger' %}is-active{% endif %}">Integrity</a>
                             <a href="{% url 'registry_home' %}" class="nav-link {% if 'registry' in request.resolver_match.url_name %}is-active{% endif %}">Registry</a>
                         {% else %}
                             <a href="{% url 'ballot' %}" class="nav-link {% if request.resolver_match.url_name == 'ballot' %}is-active{% endif %}">Cast Ballot</a>
@@ -100,55 +101,7 @@
         {% endif %}
 
         {% block content %}
-            <section class="civic-hero">
-                <div class="civic-hero-content">
-                    <span class="civic-badge badge-winner">Constituency-Based Digital Election Portal</span>
-                    <h1>Your vote. Your constituency. Secured.</h1>
-                    <p>
-                        Participate securely in Pakistan's General Election simulation for both
-                        <strong>National Assembly (MNA)</strong> and <strong>Provincial Assembly (MPA)</strong> seats
-                        with two-step CNIC + Email OTP verification and anonymous ballot secrecy.
-                    </p>
-                    <div style="display:flex; flex-wrap:wrap; gap:12px;">
-                        {% if user.is_authenticated %}
-                            {% if user.is_staff or user.is_superuser %}
-                                <a href="{% url 'admin_dashboard' %}" class="civic-btn civic-btn-secondary">Open Admin Dashboard</a>
-                            {% else %}
-                                <a href="{% url 'ballot' %}" class="civic-btn civic-btn-secondary">Go to Dual Ballot</a>
-                            {% endif %}
-                        {% else %}
-                            <a href="{% url 'login' %}" class="civic-btn civic-btn-secondary">Sign In with CNIC</a>
-                        {% endif %}
-                    </div>
-                </div>
-            </section>
-
-            <section style="margin-top:var(--space-8);" aria-labelledby="how-it-works-heading">
-                <h2 id="how-it-works-heading" style="margin:0 0 var(--space-4); font-size:var(--text-h2);">How Voting Works</h2>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:var(--space-6);">
-                    <article class="civic-card">
-                        <span class="civic-badge badge-mna">Step 1</span>
-                        <h3 style="margin:var(--space-3) 0 var(--space-2);">CNIC &amp; Password</h3>
-                        <p style="margin:0; color:var(--color-slate-500); font-size:var(--text-small);">
-                            Authenticate with your registered 13-digit CNIC and hashed password with brute-force lockout protection.
-                        </p>
-                    </article>
-                    <article class="civic-card">
-                        <span class="civic-badge badge-upcoming">Step 2</span>
-                        <h3 style="margin:var(--space-3) 0 var(--space-2);">6-Digit Email OTP</h3>
-                        <p style="margin:0; color:var(--color-slate-500); font-size:var(--text-small);">
-                            Verify your identity with a time-limited 6-digit OTP valid for 60 seconds and up to 5 attempts.
-                        </p>
-                    </article>
-                    <article class="civic-card">
-                        <span class="civic-badge badge-winner">Step 3</span>
-                        <h3 style="margin:var(--space-3) 0 var(--space-2);">Dual Ballot &amp; Receipt</h3>
-                        <p style="margin:0; color:var(--color-slate-500); font-size:var(--text-small);">
-                            Cast one MNA (Green) and one MPA (White) vote together anonymously and download your receipt.
-                        </p>
-                    </article>
-                </div>
-            </section>
+            {% include 'accounts/_landing_content.html' %}
         {% endblock %}
     </main>
 
@@ -182,16 +135,12 @@
             if (navBtn && navCollapse) {
                 function syncNavForViewport() {
                     if (window.innerWidth > 900) {
-                        navCollapse.style.display = 'flex';
                         navCollapse.classList.remove('is-open');
                         navBtn.setAttribute('aria-expanded', 'false');
-                    } else if (!navCollapse.classList.contains('is-open')) {
-                        navCollapse.style.display = '';
                     }
                 }
                 navBtn.addEventListener('click', function () {
                     var open = navCollapse.classList.toggle('is-open');
-                    navCollapse.style.display = open ? 'flex' : '';
                     navBtn.setAttribute('aria-expanded', String(open));
                 });
                 window.addEventListener('resize', syncNavForViewport);

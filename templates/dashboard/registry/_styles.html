@@ -1,3 +1,161 @@
 <style>
-.registry-wrap{color:var(--color-slate-900);max-width:1100px;margin:auto}.registry-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}.registry-head h1{margin:0}.registry-nav{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}.registry-card{background:var(--color-surface,#fff);border:1px solid var(--color-border,#d8e1dc);border-radius:.65rem;padding:1rem;margin:.8rem 0}.registry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}.registry-stat{font-size:1.8rem;font-weight:700}.registry-table-wrap{overflow-x:auto}.registry-table{width:100%;border-collapse:collapse;min-width:650px}.registry-table th,.registry-table td{text-align:left;padding:.7rem;border-bottom:1px solid var(--color-border,#d8e1dc);vertical-align:top}.registry-actions{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.registry-actions form{margin:0}.registry-form{max-width:680px}.registry-form p{margin:.8rem 0}.registry-form label{display:block;font-weight:650;margin-bottom:.3rem}.registry-form input:not([type=checkbox]),.registry-form select,.registry-form textarea{box-sizing:border-box;width:100%;padding:.65rem;border:1px solid #9aa99f;border-radius:.35rem;font:inherit}.registry-form input[type=checkbox]{width:auto}.registry-error{color:#9b2c26}.registry-muted{color:var(--color-slate-500,#596960)}@media(max-width:600px){.registry-card{padding:.8rem}}
+    .registry-wrap {
+        color: var(--color-ink);
+        width: 100%;
+        max-width: none;
+        margin: 0;
+    }
+
+    .registry-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-4);
+        flex-wrap: wrap;
+        margin-bottom: var(--space-4);
+    }
+
+    .registry-head-main {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    .registry-back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 36px;
+        padding: 0 var(--space-2);
+        margin-left: calc(-1 * var(--space-2));
+        border-radius: var(--radius-control);
+        text-decoration: none;
+        font-size: var(--text-small);
+        font-weight: 600;
+        color: var(--color-slate-500);
+        transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .registry-back-link:hover {
+        color: var(--color-primary);
+        background: var(--color-surface-muted);
+    }
+
+    .registry-head h1 {
+        margin: 0;
+        font-size: var(--text-h1);
+    }
+
+    .registry-toolbar {
+        display: flex;
+        gap: var(--space-2);
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .registry-nav {
+        display: flex;
+        gap: var(--space-2);
+        flex-wrap: wrap;
+        margin: var(--space-4) 0;
+    }
+
+    .registry-card {
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-soft);
+        padding: var(--space-6);
+        margin-bottom: var(--space-4);
+    }
+
+    .registry-card--flush {
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .registry-card--flush .civic-table-wrap {
+        border: 0;
+        border-radius: 0;
+    }
+
+    .registry-filter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+        gap: var(--space-4);
+        align-items: end;
+    }
+
+    .registry-filter-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        margin-top: var(--space-4);
+        padding-top: var(--space-4);
+        border-top: 1px solid var(--color-border);
+    }
+
+    .registry-filter-actions .civic-btn {
+        min-width: 6.5rem;
+    }
+
+    .registry-row-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        align-items: center;
+    }
+
+    .registry-row-actions form {
+        margin: 0;
+        display: inline-flex;
+    }
+
+    .registry-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: var(--space-4);
+    }
+
+    .registry-stat {
+        font-size: 1.8rem;
+        font-weight: 700;
+    }
+
+    .registry-form {
+        max-width: 40rem;
+    }
+
+    .registry-form .civic-field {
+        margin-bottom: var(--space-4);
+    }
+
+    .registry-error {
+        display: block;
+        margin-top: 6px;
+        font-size: var(--text-caption);
+        font-weight: 600;
+        color: var(--color-danger);
+    }
+
+    .registry-muted {
+        display: block;
+        margin-top: 6px;
+        font-size: var(--text-caption);
+        color: var(--color-slate-500);
+    }
+
+    .registry-empty {
+        text-align: center;
+        padding: var(--space-6);
+        color: var(--color-slate-500);
+    }
+
+    @media (max-width: 600px) {
+        .registry-card {
+            padding: var(--space-4);
+        }
+    }
 </style>
